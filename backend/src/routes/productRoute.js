@@ -10,8 +10,14 @@ import {
   handleUpdateProductBasicInfo,
   handleUpdateProductImages,
 } from '../controllers/productController.js'
-import imageUpload from '../middleware/uploadFile.js'
+import imageUpload, {
+  validateImageMagicBytes,
+} from '../middleware/uploadFile.js'
 import { requireAuth, requireAdmin } from '../middleware/authMiddleware.js'
+import {
+  productUploadLimiter,
+  productViewLimiter,
+} from '../middleware/rateLimiters.js'
 
 const router = express.Router()
 
@@ -37,10 +43,12 @@ router.post(
   '/',
   requireAuth,
   requireAdmin,
+  productUploadLimiter,
   imageUpload.fields([
     { name: 'mainImage', maxCount: 1 },
     { name: 'subImages', maxCount: 3 },
   ]),
+  validateImageMagicBytes,
   handleCreateProduct,
 )
 
@@ -49,10 +57,10 @@ router.post(
 // (no separate route or controller needed)
 router.get('/', handleGetProducts)
 
-// GET single product + view count update (fire & forget) → GET /api/products/:slug
-router.get('/:slug', handleGetProduct)
-
 router.get('/related/:categoryId', handleGetRelatedProducts)
+
+// GET single product + view count update (fire & forget) → GET /api/products/:slug
+router.get('/:slug', productViewLimiter, handleGetProduct)
 
 router.patch('/:slug/basic-info', requireAuth, requireAdmin, handleUpdateProductBasicInfo)
 
@@ -60,10 +68,12 @@ router.patch(
   '/:slug/images',
   requireAuth,
   requireAdmin,
+  productUploadLimiter,
   imageUpload.fields([
     { name: 'mainImage', maxCount: 1 },
     { name: 'subImages', maxCount: 3 },
   ]),
+  validateImageMagicBytes,
   handleUpdateProductImages,
 )
 

@@ -1057,6 +1057,188 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Batch 5 - Products and Upload Hardening",
+      "item": [
+        {
+          "name": "List Products with Price and Stock Filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products?minPrice=100&maxPrice=5000&inStock=true&sort=price_asc&limit=100",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "products"],
+              "query": [
+                { "key": "minPrice", "value": "100" },
+                { "key": "maxPrice", "value": "5000" },
+                { "key": "inStock", "value": "true" },
+                { "key": "sort", "value": "price_asc" },
+                { "key": "limit", "value": "100" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Admin Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products?search=&category={{categoryId}}&is_active=true&limit=100",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "products"],
+              "query": [
+                { "key": "search", "value": "" },
+                { "key": "category", "value": "{{categoryId}}" },
+                { "key": "is_active", "value": "true" },
+                { "key": "limit", "value": "100" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Product with Attribute Images",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Dynamic Attribute Product", "type": "text" },
+                { "key": "description", "value": "Product with attribute-linked image metadata", "type": "text" },
+                { "key": "base_price", "value": "550", "type": "text" },
+                { "key": "discount_percent", "value": "5", "type": "text" },
+                { "key": "category_id", "value": "{{categoryId}}", "type": "text" },
+                {
+                  "key": "variants",
+                  "value": "[{\"price_modifier\":0,\"quantity\":20,\"options\":[{\"option_name\":\"RAM\",\"option_value\":\"8GB\"},{\"option_name\":\"Storage\",\"option_value\":\"256GB\"}]}]",
+                  "type": "text"
+                },
+                {
+                  "key": "mainImageMetadata",
+                  "value": "{\"option_name\":\"Color\",\"option_value\":\"Red\",\"sort_order\":0}",
+                  "type": "text"
+                },
+                {
+                  "key": "subImagesMetadata",
+                  "value": "[{\"option_name\":\"Color\",\"option_value\":\"Red\",\"sort_order\":1}]",
+                  "type": "text"
+                },
+                { "key": "mainImage", "type": "file", "src": "" },
+                { "key": "subImages", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "products"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Product Attribute Images",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "products", "{{productSlug}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Product Attribute Images",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "mainImageMetadata",
+                  "value": "{\"option_name\":\"Color\",\"option_value\":\"Blue\",\"sort_order\":0}",
+                  "type": "text"
+                },
+                {
+                  "key": "subImagesMetadata",
+                  "value": "[{\"option_name\":\"Color\",\"option_value\":\"Blue\",\"sort_order\":1}]",
+                  "type": "text"
+                },
+                {
+                  "key": "imageUpdates",
+                  "value": "[{\"id\":\"{{imageId}}\",\"option_name\":\"Color\",\"option_value\":\"Yellow\",\"sort_order\":2}]",
+                  "type": "text"
+                },
+                { "key": "deletedSubPublicIds", "value": "[]", "type": "text" },
+                { "key": "mainImage", "type": "file", "src": "" },
+                { "key": "subImages", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productSlug}}/images",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "products", "{{productSlug}}", "images"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync Product Variants",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variants\": [\n    {\n      \"product_variant_id\": \"{{variantId}}\",\n      \"price_modifier\": 0,\n      \"quantity\": 20,\n      \"options\": [\n        { \"option_name\": \"RAM\", \"option_value\": \"8GB\" },\n        { \"option_name\": \"Storage\", \"option_value\": \"256GB\" }\n      ]\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productSlug}}/variants",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "products", "{{productSlug}}", "variants"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Inventory Quantity",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_variant_id\": \"{{variantId}}\",\n  \"stock_quantity\": 25\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productSlug}}/inventory",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "products", "{{productSlug}}", "inventory"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "products", "{{productId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -1077,6 +1259,21 @@
     },
     {
       "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productSlug",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "imageId",
       "value": "",
       "type": "string"
     },

@@ -20,7 +20,7 @@ export const cloudinaryFileUpload = async (file) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
         folder: process.env.CLOUDINARY_FOLDER_NAME || "ecommerce-assets",
-        resource_type: "auto",
+        resource_type: "image",
         access_mode: "public",
         
       },

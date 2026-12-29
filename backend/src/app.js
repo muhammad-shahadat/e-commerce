@@ -14,6 +14,8 @@ import dashboardRouter from './routes/dashboardRoute.js'
 import inventoryRouter from './routes/inventoryRoute.js'
 import authRouter from './routes/authRoute.js'
 import settingsRouter from './routes/settingsRoute.js'
+import { handleGetAdminProducts } from './controllers/productController.js'
+import { requireAuth, requireAdmin } from './middleware/authMiddleware.js'
 
 const app = express()
 
@@ -69,6 +71,7 @@ app.get('/ready', async (req, res) => {
 
 //products route
 app.use('/api/v1/products', productRouter)
+app.get('/api/v1/admin/products', requireAuth, requireAdmin, handleGetAdminProducts)
 app.use('/api/v1/categories', categoryRouter)
 app.use('/api/v1/auth', authRouter)
 app.use('/api/v1', settingsRouter)

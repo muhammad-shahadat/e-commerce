@@ -33,7 +33,7 @@ const adminRoutes = [
   { method: 'post', path: '/api/v1/categories', body: { categoryName: 'Test' } },
   { method: 'patch', path: '/api/v1/categories/11111111-1111-4111-8111-111111111111' },
   { method: 'delete', path: '/api/v1/categories/11111111-1111-4111-8111-111111111111' },
-  { method: 'get', path: '/api/v1/admin/products', expectedStatus: 404 },
+  { method: 'get', path: '/api/v1/admin/products' },
   { method: 'post', path: '/api/v1/products' },
   { method: 'patch', path: '/api/v1/products/test-slug/basic-info' },
   { method: 'patch', path: '/api/v1/products/test-slug/images' },

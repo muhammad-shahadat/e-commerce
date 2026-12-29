@@ -20,6 +20,160 @@ const generateUniqueSku = (catCode, productId) => {
   return `${prefix}-${randomStr}-${shortId}`
 }
 
+const isUuid = (value) =>
+  typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  )
+
+const parseFormJson = (value, fieldName, fallback) => {
+  if (value === undefined || value === '') return fallback
+  try {
+    return JSON.parse(value)
+  } catch {
+    throw createHttpError(400, `${fieldName} must contain valid JSON`)
+  }
+}
+
+const normalizeImageMetadata = (metadata = {}, defaultSortOrder = 0) => {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    throw createHttpError(400, 'Image metadata must be an object')
+  }
+  if (
+    (metadata.option_name !== undefined &&
+      metadata.option_name !== null &&
+      typeof metadata.option_name !== 'string') ||
+    (metadata.option_value !== undefined &&
+      metadata.option_value !== null &&
+      typeof metadata.option_value !== 'string')
+  ) {
+    throw createHttpError(400, 'Image option metadata must be strings')
+  }
+
+  const optionName =
+    metadata.option_name === undefined || metadata.option_name === null
+      ? ''
+      : String(metadata.option_name).trim()
+  const optionValue =
+    metadata.option_value === undefined || metadata.option_value === null
+      ? ''
+      : String(metadata.option_value).trim()
+
+  if (
+    Boolean(optionName) !== Boolean(optionValue) ||
+    optionName.length > 100 ||
+    optionValue.length > 100
+  ) {
+    throw createHttpError(
+      400,
+      'Image option values must be paired and no longer than 100 characters',
+    )
+  }
+
+  const sortOrder =
+    metadata.sort_order === undefined
+      ? defaultSortOrder
+      : metadata.sort_order === '' ||
+          (typeof metadata.sort_order === 'string' &&
+            !metadata.sort_order.trim())
+        ? Number.NaN
+        : Number(metadata.sort_order)
+  if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+    throw createHttpError(400, 'sort_order must be a non-negative integer')
+  }
+
+  return {
+    option_name: optionName || null,
+    option_value: optionValue || null,
+    sort_order: sortOrder,
+  }
+}
+
+const validateVariants = (variants) => {
+  if (!Array.isArray(variants)) {
+    throw createHttpError(400, 'variants must be an array')
+  }
+
+  for (const variant of variants) {
+    if (!variant || typeof variant !== 'object' || Array.isArray(variant)) {
+      throw createHttpError(400, 'Each variant must be an object')
+    }
+
+    const priceModifier = Number(variant.price_modifier ?? 0)
+    if (!Number.isFinite(priceModifier)) {
+      throw createHttpError(400, 'price_modifier must be a valid number')
+    }
+
+    const quantityInput = variant.quantity
+    const quantity =
+      quantityInput === undefined || quantityInput === null || quantityInput === ''
+        ? 0
+        : Number(quantityInput)
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      throw createHttpError(400, 'Variant quantity must be a non-negative integer')
+    }
+
+    const options = variant.options ?? []
+    if (!Array.isArray(options)) {
+      throw createHttpError(400, 'Variant options must be an array')
+    }
+
+    const seenOptionNames = new Set()
+    for (const option of options) {
+      if (
+        !option ||
+        typeof option !== 'object' ||
+        typeof option.option_name !== 'string' ||
+        typeof option.option_value !== 'string'
+      ) {
+        throw createHttpError(
+          400,
+          'Each variant option requires string option_name and option_value',
+        )
+      }
+      const optionName = String(option?.option_name ?? '').trim()
+      const optionValue = String(option?.option_value ?? '').trim()
+      if (!optionName || !optionValue || optionName.length > 100 || optionValue.length > 100) {
+        throw createHttpError(
+          400,
+          'Variant options must be paired values no longer than 100 characters',
+        )
+      }
+
+      const normalizedName = optionName.toLowerCase()
+      if (seenOptionNames.has(normalizedName)) {
+        throw createHttpError(409, 'Duplicate option_name for variant')
+      }
+      seenOptionNames.add(normalizedName)
+    }
+  }
+}
+
+const parsePagination = (pageValue, limitValue) => {
+  const page = Number(pageValue ?? 1)
+  const requestedLimit = Number(limitValue ?? 10)
+  if (!Number.isInteger(page) || page < 1) {
+    throw createHttpError(400, 'page must be a positive integer')
+  }
+  if (!Number.isInteger(requestedLimit) || requestedLimit < 1) {
+    throw createHttpError(400, 'limit must be a positive integer')
+  }
+  const limit = Math.min(requestedLimit, 100)
+  return { page, limit, offset: (page - 1) * limit }
+}
+
+const cleanupCloudinaryImages = async (publicIds, context) => {
+  for (const publicId of publicIds.filter(Boolean)) {
+    try {
+      await cloudinaryFileDelete(publicId)
+    } catch (error) {
+      console.error(
+        `Cloudinary cleanup failed after ${context} for ${publicId}: ${error.message}`,
+      )
+    }
+  }
+}
+
 export const handleCreateProduct = async (req, res, next) => {
   const client = await pool.connect() // postgreSQL connection
   let uploadedImages = [] //cloudinary Public IDs will be saved here for Rollback
@@ -36,17 +190,51 @@ export const handleCreateProduct = async (req, res, next) => {
     } = req.body
 
     // convert json string to js object.
-    const variants = req.body.variants ? JSON.parse(req.body.variants) : []
+    const variants = parseFormJson(req.body.variants, 'variants', [])
+    validateVariants(variants)
 
-    if (!title || !description || !base_price) {
-      await client.query('ROLLBACK')
-      return next(createHttpError(422, 'Fill in the required fields!'))
+    if (
+      typeof title !== 'string' ||
+      !title.trim() ||
+      title.trim().length > 200 ||
+      base_price === undefined ||
+      base_price === null ||
+      base_price === ''
+    ) {
+      throw createHttpError(422, 'Fill in the required fields!')
     }
 
-    if (!category_id) {
-      await client.query('ROLLBACK')
-      return next(createHttpError(422, 'Select at least one category'))
+    const price = Number(base_price)
+    const discount = Number(discount_percent ?? 0)
+    if (!Number.isFinite(price) || price < 0) {
+      throw createHttpError(400, 'base_price must be a non-negative number')
     }
+    if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+      throw createHttpError(400, 'discount_percent must be between 0 and 100')
+    }
+
+    if (!isUuid(category_id)) {
+      throw createHttpError(400, 'category_id must be a valid UUID')
+    }
+
+    const mainImageMetadata = normalizeImageMetadata(
+      parseFormJson(req.body.mainImageMetadata, 'mainImageMetadata', {}),
+    )
+    const subFiles = req.files?.subImages || []
+    const subMetadataInput = parseFormJson(
+      req.body.subImagesMetadata,
+      'subImagesMetadata',
+      [],
+    )
+    if (!Array.isArray(subMetadataInput) || subMetadataInput.length !== subFiles.length) {
+      throw createHttpError(
+        400,
+        'subImagesMetadata must have one entry per subImages file',
+      )
+    }
+    const subImageMetadata = subMetadataInput.map((metadata, index) =>
+      normalizeImageMetadata(metadata, index + 1),
+    )
 
     const catResult = await client.query(
       'SELECT category_code, name FROM categories WHERE id = $1',
@@ -66,11 +254,11 @@ export const handleCreateProduct = async (req, res, next) => {
     const productRes = await client.query(
       `INSERT INTO products (title, slug, description, base_price, discount_percent, category_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [
-        title,
+        title.trim(),
         slug,
         description,
-        parseFloat(base_price),
-        parseFloat(discount_percent) || 0,
+        price,
+        discount,
         category_id,
       ],
     )
@@ -85,15 +273,25 @@ export const handleCreateProduct = async (req, res, next) => {
 
     // 2. variants table insert
     let finalVariants = variants
-    if (finalVariants.length === 0 && !total_quantity) {
+    if (finalVariants.length === 0 && total_quantity === undefined) {
       throw createHttpError(422, 'enter product quantity')
     }
 
     if (finalVariants.length === 0) {
+      const quantity = Number(total_quantity)
+      if (
+        total_quantity === null ||
+        total_quantity === '' ||
+        typeof total_quantity === 'boolean' ||
+        !Number.isInteger(quantity) ||
+        quantity < 0
+      ) {
+        throw createHttpError(400, 'total_quantity must be a non-negative integer')
+      }
       finalVariants = [
         {
           price_modifier: 0,
-          quantity: total_quantity || 0,
+          quantity,
           options: [],
         },
       ]
@@ -103,7 +301,7 @@ export const handleCreateProduct = async (req, res, next) => {
     for (const variant of finalVariants) {
       //for generating variant sku like: TSH-A97B-001-RED-XL
       let variantSku = productSku
-      if (variant.options && variant.options.length > 0) {
+      if (variant.options?.length > 0) {
         const optSuffix = variant.options
           .map((o) => o.option_value.substring(0, 3).toUpperCase())
           .join('-')
@@ -113,7 +311,7 @@ export const handleCreateProduct = async (req, res, next) => {
       // 3. product_variants table insertion
       const productVariantRes = await client.query(
         `INSERT INTO product_variants (product_id, price_modifier, sku) VALUES ($1, $2, $3) RETURNING id`,
-        [productId, parseFloat(variant.price_modifier) || 0, variantSku],
+        [productId, Number(variant.price_modifier) || 0, variantSku],
       )
 
       const variantId = productVariantRes.rows[0].id
@@ -124,7 +322,11 @@ export const handleCreateProduct = async (req, res, next) => {
           if (option.option_value) {
             await client.query(
               `INSERT INTO variant_options (product_variant_id, option_name, option_value) VALUES ($1, $2, $3)`,
-              [variantId, option.option_name, option.option_value],
+              [
+                variantId,
+                option.option_name.trim(),
+                option.option_value.trim(),
+              ],
             )
           }
         }
@@ -133,7 +335,7 @@ export const handleCreateProduct = async (req, res, next) => {
       // 5. inventory table insertion
       await client.query(
         `INSERT INTO inventory (product_variant_id, quantity) VALUES ($1, $2)`,
-        [variantId, parseInt(variant.quantity) || 0],
+        [variantId, Number(variant.quantity) || 0],
       )
     }
 
@@ -146,6 +348,7 @@ export const handleCreateProduct = async (req, res, next) => {
         allFilesToUpload.push({
           file: req.files.mainImage[0],
           isMain: true,
+          metadata: mainImageMetadata,
         })
       }
 
@@ -155,6 +358,7 @@ export const handleCreateProduct = async (req, res, next) => {
           allFilesToUpload.push({
             file: file,
             isMain: false,
+            metadata: subImageMetadata[req.files.subImages.indexOf(file)],
           })
         })
       }
@@ -163,32 +367,39 @@ export const handleCreateProduct = async (req, res, next) => {
     //cloudinary upload
     //Promise.allSettled([promise1, promise2, ..]), it takes array of pending promises
     //returns array of object (i.e uploadRes = [])
-    const uploadRes = await Promise.allSettled(
+    const uploadResults = await Promise.allSettled(
       allFilesToUpload.map((item) => cloudinaryFileUpload(item.file)),
     )
 
-    //pg library not support multiple row. pg-format library support it
-    //for, for of, while loop supports async await.
-    for (let i = 0; i < uploadRes.length; i++) {
-      const result = uploadRes[i]
-      if (result.status === 'fulfilled') {
-        const { secure_url, public_id } = result.value
-        uploadedImages.push(public_id)
+    uploadedImages = uploadResults
+      .filter((result) => result.status === 'fulfilled')
+      .map((result) => result.value.public_id)
+    const failedUploadIndex = uploadResults.findIndex(
+      (result) => result.status === 'rejected',
+    )
+    if (failedUploadIndex !== -1) {
+      const reason = uploadResults[failedUploadIndex].reason
+      console.error(`Image upload failed at index ${failedUploadIndex}:`, reason)
+      throw createHttpError(502, 'Image upload failed')
+    }
 
-        //product_images table insert
-        await client.query(
-          `INSERT INTO product_images (product_id, image_url, public_id, is_main) 
-                    VALUES ($1, $2, $3, $4)`,
-          [productId, secure_url, public_id, allFilesToUpload[i].isMain],
-        )
-      } else {
-        // in case of reject: result.status === 'rejected'
-        console.error(
-          `${i} index image upload failed: ${result.reason.message}`,
-        )
-        //throw error for rollback
-        throw createHttpError(500, `Image upload failed: ${result.reason}`)
-      }
+    for (let i = 0; i < uploadResults.length; i++) {
+      const { secure_url, public_id } = uploadResults[i].value
+      await client.query(
+        `INSERT INTO product_images (
+           product_id, image_url, public_id, is_main,
+           option_name, option_value, sort_order
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          productId,
+          secure_url,
+          public_id,
+          allFilesToUpload[i].isMain,
+          allFilesToUpload[i].metadata.option_name,
+          allFilesToUpload[i].metadata.option_value,
+          allFilesToUpload[i].metadata.sort_order,
+        ],
+      )
     }
 
     await client.query('COMMIT')
@@ -212,15 +423,7 @@ export const handleCreateProduct = async (req, res, next) => {
       console.warn(
         `Transaction failed. Attempting to clean up ${uploadedImages.length} images from Cloudinary.`,
       )
-      await Promise.all(
-        uploadedImages.map((id) =>
-          cloudinaryFileDelete(id).catch((error) => {
-            console.error(
-              `Failed to cleanup Cloudinary public ID ${id}: ${error.message}`,
-            )
-          }),
-        ),
-      )
+      await cleanupCloudinaryImages(uploadedImages, 'rolled-back product creation')
     }
     next(error)
   } finally {
@@ -233,46 +436,46 @@ export const handleCreateProduct = async (req, res, next) => {
 export const handleGetProducts = async (req, res, next) => {
   try {
     const {
-      page = 1,
-      limit = 10,
       search = '',
       sort = '',
       category = '',
+      minPrice,
+      maxPrice,
+      inStock,
     } = req.query
+    if (
+      typeof search !== 'string' ||
+      typeof category !== 'string' ||
+      typeof sort !== 'string'
+    ) {
+      throw createHttpError(400, 'search, category, and sort must be strings')
+    }
 
-    const pageNumber = Number(page)
-    const limitNumber = Number(limit)
-    const offset = (pageNumber - 1) * limitNumber
+    const { page: pageNumber, limit: limitNumber, offset } = parsePagination(
+      req.query.page,
+      req.query.limit,
+    )
 
-    // 🔥 dynamic filter
     let whereClauses = ['p.is_active = TRUE']
     let values = []
     let index = 1
+    const effectivePrice =
+      '(p.base_price * (1 - p.discount_percent / 100) + COALESCE((SELECT MIN(pv.price_modifier) FROM product_variants pv WHERE pv.product_id = p.id), 0))'
 
-    // Improved Multi-word Search Logic
     if (search) {
-      // ইউজার যা সার্চ করেছে তাকে স্পেস দিয়ে ভাগ করে আলাদা শব্দ বের করা
       const searchWords = search.trim().split(/\s+/)
-
       const searchTerms = searchWords.map((word) => {
         values.push(`%${word}%`)
-        const currentIndex = index
-        index++
-        return `p.title ILIKE $${currentIndex}`
+        return `p.title ILIKE $${index++}`
       })
-
-      // টাইটেলের মধ্যে সবগুলো শব্দ থাকতে হবে এমন শর্ত (AND লজিক)
       whereClauses.push(`(${searchTerms.join(' AND ')})`)
     }
 
-    // category filter (RECURSIVE logic)
     if (category) {
       whereClauses.push(`p.category_id IN (
         WITH RECURSIVE category_tree AS (
-            
             SELECT id FROM categories WHERE slug = $${index}
             UNION ALL
-            
             SELECT c.id FROM categories c
             INNER JOIN category_tree ct ON c.parent_id = ct.id
         )
@@ -282,26 +485,59 @@ export const handleGetProducts = async (req, res, next) => {
       index++
     }
 
+    for (const [field, value] of [
+      ['minPrice', minPrice],
+      ['maxPrice', maxPrice],
+    ]) {
+      if (value !== undefined) {
+        const price = Number(value)
+        if (
+          (typeof value === 'string' && !value.trim()) ||
+          !Number.isFinite(price) ||
+          price < 0
+        ) {
+          throw createHttpError(400, `${field} must be a non-negative number`)
+        }
+        whereClauses.push(`${effectivePrice} ${field === 'minPrice' ? '>=' : '<='} $${index++}`)
+        values.push(price)
+      }
+    }
+
+    if (
+      minPrice !== undefined &&
+      maxPrice !== undefined &&
+      Number(minPrice) > Number(maxPrice)
+    ) {
+      throw createHttpError(400, 'minPrice cannot be greater than maxPrice')
+    }
+
+    if (inStock !== undefined) {
+      if (inStock !== 'true' && inStock !== 'false') {
+        throw createHttpError(400, 'inStock must be true or false')
+      }
+      if (inStock === 'true') {
+        whereClauses.push(`EXISTS (
+          SELECT 1
+          FROM product_variants pv
+          JOIN inventory i ON i.product_variant_id = pv.id
+          WHERE pv.product_id = p.id AND i.quantity > 0
+        )`)
+      }
+    }
+
     const whereQuery = whereClauses.length
       ? `WHERE ${whereClauses.join(' AND ')}`
       : ''
 
-    // 🔥 sorting
-    let orderBy = 'ORDER BY p.created_at DESC' // default = new
-
-    if (sort === 'popular') {
-      orderBy = 'ORDER BY p.view_count DESC'
+    const sortOrders = {
+      popular: 'ORDER BY p.view_count DESC',
+      bestseller: 'ORDER BY p.sold_count DESC',
+      new: 'ORDER BY p.created_at DESC',
+      price_asc: `ORDER BY ${effectivePrice} ASC`,
+      price_desc: `ORDER BY ${effectivePrice} DESC`,
     }
+    const orderBy = sortOrders[sort] || sortOrders.new
 
-    if (sort === 'bestseller') {
-      orderBy = 'ORDER BY p.sold_count DESC'
-    }
-
-    if (sort === 'new') {
-      orderBy = 'ORDER BY p.created_at DESC'
-    }
-
-    // 🔥 total count query
     const countQuery = `
       SELECT COUNT(*) 
       FROM products p
@@ -313,7 +549,6 @@ export const handleGetProducts = async (req, res, next) => {
     const totalProducts = Number(countResult.rows[0].count)
     const totalPages = Math.ceil(totalProducts / limitNumber)
 
-    // 🔥 main query
     const productQuery = `
       SELECT 
         p.id,
@@ -324,6 +559,7 @@ export const handleGetProducts = async (req, res, next) => {
         p.sold_count,
         p.view_count,
         p.created_at,
+        ${effectivePrice} AS effective_price,
         c.name AS category_name,
         c.slug AS category_slug,
 
@@ -358,6 +594,7 @@ export const handleGetProducts = async (req, res, next) => {
         pagination: {
           totalProducts,
           totalPages,
+          limit: limitNumber,
           currentPage: pageNumber,
           previousPage: pageNumber > 1 ? pageNumber - 1 : null,
           nextPage: pageNumber < totalPages ? pageNumber + 1 : null,
@@ -370,21 +607,101 @@ export const handleGetProducts = async (req, res, next) => {
   }
 }
 
+export const handleGetAdminProducts = async (req, res, next) => {
+  try {
+    const { page, limit, offset } = parsePagination(
+      req.query.page,
+      req.query.limit,
+    )
+    const whereClauses = []
+    const values = []
+    let index = 1
+    if (req.query.search !== undefined && typeof req.query.search !== 'string') {
+      throw createHttpError(400, 'search must be a string')
+    }
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : ''
+
+    if (search) {
+      values.push(`%${search}%`)
+      whereClauses.push(
+        `(p.title ILIKE $${index} OR p.sku ILIKE $${index} OR c.name ILIKE $${index})`,
+      )
+      index++
+    }
+
+    if (req.query.category) {
+      if (!isUuid(req.query.category)) {
+        throw createHttpError(400, 'category must be a valid UUID')
+      }
+      whereClauses.push(`p.category_id = $${index++}`)
+      values.push(req.query.category)
+    }
+
+    if (req.query.is_active !== undefined) {
+      if (req.query.is_active !== 'true' && req.query.is_active !== 'false') {
+        throw createHttpError(400, 'is_active must be true or false')
+      }
+      whereClauses.push(`p.is_active = $${index++}`)
+      values.push(req.query.is_active === 'true')
+    }
+
+    const whereQuery = whereClauses.length
+      ? `WHERE ${whereClauses.join(' AND ')}`
+      : ''
+    const countResult = await pool.query(
+      `SELECT COUNT(*) FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id
+       ${whereQuery}`,
+      values,
+    )
+    const totalProducts = Number(countResult.rows[0].count)
+    const productsResult = await pool.query(
+      `SELECT p.id, p.title, p.slug, p.base_price, p.discount_percent, p.sku,
+              p.category_id, c.name AS category_name, p.is_active, p.created_at,
+              (SELECT pi.image_url
+               FROM product_images pi
+               WHERE pi.product_id = p.id
+               ORDER BY pi.is_main DESC, pi.sort_order, pi.created_at
+               LIMIT 1) AS main_image,
+              COALESCE((SELECT SUM(i.quantity)
+                        FROM product_variants pv
+                        JOIN inventory i ON i.product_variant_id = pv.id
+                        WHERE pv.product_id = p.id), 0)::INTEGER AS total_quantity
+       FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id
+       ${whereQuery}
+       ORDER BY p.created_at DESC
+       LIMIT $${index} OFFSET $${index + 1}`,
+      [...values, limit, offset],
+    )
+
+    return successResponse(res, {
+      statusCode: 200,
+      message: 'Admin products fetched successfully',
+      payload: {
+        pagination: {
+          totalProducts,
+          totalPages: Math.ceil(totalProducts / limit),
+          currentPage: page,
+          previousPage: page > 1 ? page - 1 : null,
+          nextPage: page < Math.ceil(totalProducts / limit) ? page + 1 : null,
+          limit,
+        },
+        productData: productsResult.rows,
+      },
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const handleGetProduct = async (req, res, next) => {
   try {
     const { slug } = req.params
 
     // 🔥 1. view count (fire & forget)
-    pool
-      .query(
-        `UPDATE products SET view_count = view_count + 1 WHERE slug = $1`,
-        [slug],
-      )
-      .catch(() => {}) // ignore error silently
-
-    // 🔥 2. get product
     const productRes = await pool.query(
-      `SELECT * FROM products WHERE slug = $1 LIMIT 1`,
+      `SELECT * FROM products WHERE slug = $1 AND is_active = TRUE LIMIT 1`,
       [slug],
     )
 
@@ -396,20 +713,23 @@ export const handleGetProduct = async (req, res, next) => {
     const productId = product.id
     const categoryId = product.category_id
 
-    // 🔥 3. parallel queries
+    await pool.query(
+      'UPDATE products SET view_count = view_count + 1 WHERE id = $1',
+      [productId],
+    )
+
     const [imageRes, variantRes, categoryRes] = await Promise.all([
-      // ✅ images
       pool.query(
         `
-        SELECT id, public_id, image_url, is_main
+        SELECT id, public_id, image_url, is_main,
+               option_name, option_value, sort_order
         FROM product_images
         WHERE product_id = $1
-        ORDER BY is_main DESC
+        ORDER BY is_main DESC, sort_order, created_at
         `,
         [productId],
       ),
 
-      // ✅ variants (JSON aggregated)
       pool.query(
         `
         SELECT 
@@ -442,7 +762,6 @@ export const handleGetProduct = async (req, res, next) => {
         [productId],
       ),
 
-      // ✅ category tree (breadcrumb)
       pool.query(
         `
         WITH RECURSIVE category_path AS (
@@ -462,7 +781,6 @@ export const handleGetProduct = async (req, res, next) => {
       ),
     ])
 
-    // 🔥 4. response
     return successResponse(res, {
       statusCode: 200,
       message: 'Product data fetched successfully',
@@ -484,11 +802,14 @@ export const handleGetRelatedProducts = async (req, res, next) => {
 
     const { exclude } = req.query // current product id that will be excluded
 
-    const limit = Number(req.query.limit) || 8
-
-    if (!categoryId) {
-      throw createHttpError(400, 'Category ID is required')
+    if (!isUuid(categoryId)) {
+      throw createHttpError(400, 'Category ID must be a valid UUID')
     }
+    const requestedLimit = Number(req.query.limit ?? 8)
+    if (!Number.isInteger(requestedLimit) || requestedLimit < 1) {
+      throw createHttpError(400, 'limit must be a positive integer')
+    }
+    const limit = Math.min(requestedLimit, 100)
 
     const relatedProductsQuery = `
       SELECT 
@@ -707,183 +1028,179 @@ export const handleUpdateProductBasicInfo = async (req, res, next) => {
 
 export const handleUpdateProductImages = async (req, res, next) => {
   const client = await pool.connect()
-
   let newlyUploadedImages = []
   let oldImagesToDelete = []
+  let transactionStarted = false
 
   try {
     const { slug } = req.params
-
-    // ফ্রন্টএন্ড থেকে পাঠানো ডিলিট করার পাবলিক আইডিগুলো পার্স করা
-    let deletedSubPublicIds = []
-    if (req.body.deletedSubPublicIds) {
-      try {
-        deletedSubPublicIds = JSON.parse(req.body.deletedSubPublicIds)
-      } catch (e) {
-        deletedSubPublicIds = []
-      }
+    const deletedSubPublicIds = parseFormJson(
+      req.body.deletedSubPublicIds,
+      'deletedSubPublicIds',
+      [],
+    )
+    const imageUpdates = parseFormJson(req.body.imageUpdates, 'imageUpdates', [])
+    if (
+      !Array.isArray(deletedSubPublicIds) ||
+      deletedSubPublicIds.some((publicId) => typeof publicId !== 'string')
+    ) {
+      throw createHttpError(400, 'deletedSubPublicIds must be an array of strings')
+    }
+    if (!Array.isArray(imageUpdates)) {
+      throw createHttpError(400, 'imageUpdates must be an array')
     }
 
     const hasMainImage = req.files?.mainImage?.length > 0
     const hasSubImages = req.files?.subImages?.length > 0
+    const subFiles = req.files?.subImages || []
+    const subMetadataInput = parseFormJson(
+      req.body.subImagesMetadata,
+      'subImagesMetadata',
+      [],
+    )
+    if (
+      !Array.isArray(subMetadataInput) ||
+      subMetadataInput.length !== subFiles.length
+    ) {
+      throw createHttpError(
+        400,
+        'subImagesMetadata must have one entry per subImages file',
+      )
+    }
+    const mainImageMetadata = normalizeImageMetadata(
+      parseFormJson(req.body.mainImageMetadata, 'mainImageMetadata', {}),
+    )
+    const subImageMetadata = subMetadataInput.map((metadata, index) =>
+      normalizeImageMetadata(metadata, index + 1),
+    )
+    const normalizedUpdates = imageUpdates.map((update) => {
+      if (!update || !isUuid(update.id)) {
+        throw createHttpError(400, 'Each imageUpdates entry requires a valid id')
+      }
+      return {
+        id: update.id,
+        ...normalizeImageMetadata(update),
+      }
+    })
 
-    // গার্ডিং কন্ডিশন: কোনো চেঞ্জ না থাকলে রিকোয়েস্ট আটকে দেওয়া
-    if (!hasMainImage && !hasSubImages && deletedSubPublicIds.length === 0) {
+    if (
+      !hasMainImage &&
+      !hasSubImages &&
+      deletedSubPublicIds.length === 0 &&
+      normalizedUpdates.length === 0
+    ) {
       throw createHttpError(400, 'No image changes or deletions detected.')
     }
 
     await client.query('BEGIN')
+    transactionStarted = true
 
-    // =================================
-    // PRODUCT CHECK
-    // =================================
     const productResult = await client.query(
-      `
-      SELECT id
-      FROM products
-      WHERE slug = $1
-      LIMIT 1
-      `,
+      'SELECT id FROM products WHERE slug = $1 LIMIT 1',
       [slug],
     )
-
     if (productResult.rowCount === 0) {
       throw createHttpError(404, 'Product not found')
     }
-
     const productId = productResult.rows[0].id
 
-    // =================================
-    // DELETE OLD MAIN IMAGE (If changed)
-    // =================================
     if (hasMainImage) {
       const oldMainResult = await client.query(
-        `
-        SELECT public_id
-        FROM product_images
-        WHERE product_id = $1
-        AND is_main = true
-        `,
+        'SELECT public_id FROM product_images WHERE product_id = $1 AND is_main = TRUE',
         [productId],
       )
-
-      oldMainResult.rows.forEach((img) => {
-        if (img.public_id) {
-          oldImagesToDelete.push(img.public_id)
-        }
-      })
-
+      oldImagesToDelete.push(...oldMainResult.rows.map((image) => image.public_id))
       await client.query(
-        `
-        DELETE FROM product_images
-        WHERE product_id = $1
-        AND is_main = true
-        `,
+        'DELETE FROM product_images WHERE product_id = $1 AND is_main = TRUE',
         [productId],
       )
     }
 
-    // =================================
-    // DELETE SPECIFIC OLD SUB IMAGES (Only deleted ones)
-    // =================================
     if (deletedSubPublicIds.length > 0) {
       const oldSubResult = await client.query(
-        `
-        SELECT public_id
-        FROM product_images
-        WHERE product_id = $1
-        AND is_main = false
-        AND public_id = ANY($2::text[])
-        `,
+        `SELECT public_id FROM product_images
+         WHERE product_id = $1 AND is_main = FALSE
+           AND public_id = ANY($2::text[])`,
         [productId, deletedSubPublicIds],
       )
-
-      oldSubResult.rows.forEach((img) => {
-        if (img.public_id) {
-          oldImagesToDelete.push(img.public_id)
-        }
-      })
-
+      oldImagesToDelete.push(...oldSubResult.rows.map((image) => image.public_id))
       await client.query(
-        `
-        DELETE FROM product_images
-        WHERE product_id = $1
-        AND is_main = false
-        AND public_id = ANY($2::text[])
-        `,
+        `DELETE FROM product_images
+         WHERE product_id = $1 AND is_main = FALSE
+           AND public_id = ANY($2::text[])`,
         [productId, deletedSubPublicIds],
       )
     }
 
-    // =================================
-    // MAIN IMAGE UPLOAD
-    // =================================
-    if (hasMainImage) {
-      const uploaded = await cloudinaryFileUpload(req.files.mainImage[0])
+    const filesToUpload = [
+      ...(hasMainImage
+        ? [
+            {
+              file: req.files.mainImage[0],
+              isMain: true,
+              metadata: mainImageMetadata,
+            },
+          ]
+        : []),
+      ...subFiles.map((file, index) => ({
+        file,
+        isMain: false,
+        metadata: subImageMetadata[index],
+      })),
+    ]
+
+    for (const item of filesToUpload) {
+      const uploaded = await cloudinaryFileUpload(item.file)
       newlyUploadedImages.push(uploaded.public_id)
-
       await client.query(
-        `
-        INSERT INTO product_images (
-          product_id,
-          image_url,
-          public_id,
-          is_main
-        )
-        VALUES ($1, $2, $3, true)
-        `,
-        [productId, uploaded.secure_url, uploaded.public_id],
+        `INSERT INTO product_images (
+           product_id, image_url, public_id, is_main,
+           option_name, option_value, sort_order
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          productId,
+          uploaded.secure_url,
+          uploaded.public_id,
+          item.isMain,
+          item.metadata.option_name,
+          item.metadata.option_value,
+          item.metadata.sort_order,
+        ],
       )
     }
 
-    // =================================
-    // NEW SUB IMAGES UPLOAD
-    // =================================
-    if (hasSubImages) {
-      for (const file of req.files.subImages) {
-        const uploaded = await cloudinaryFileUpload(file)
-        newlyUploadedImages.push(uploaded.public_id)
-
-        await client.query(
-          `
-          INSERT INTO product_images (
-            product_id,
-            image_url,
-            public_id,
-            is_main
-          )
-          VALUES ($1, $2, $3, false)
-          `,
-          [productId, uploaded.secure_url, uploaded.public_id],
-        )
+    for (const image of normalizedUpdates) {
+      const updated = await client.query(
+        `UPDATE product_images
+         SET option_name = $1, option_value = $2, sort_order = $3,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $4 AND product_id = $5`,
+        [
+          image.option_name,
+          image.option_value,
+          image.sort_order,
+          image.id,
+          productId,
+        ],
+      )
+      if (updated.rowCount === 0) {
+        throw createHttpError(404, 'Image not found for this product')
       }
     }
 
     await client.query('COMMIT')
-
-    // Background Cleanup (Cloudinary)
-    if (oldImagesToDelete.length > 0) {
-      Promise.all(
-        oldImagesToDelete.map((publicId) => cloudinaryFileDelete(publicId)),
-      ).catch(() => {})
-    }
+    transactionStarted = false
+    await cleanupCloudinaryImages(oldImagesToDelete, 'product image update')
 
     return successResponse(res, {
       statusCode: 200,
       message: 'Images updated successfully',
     })
   } catch (error) {
-    await client.query('ROLLBACK')
-
-    // Rollback uploaded files if DB query fails
-    if (newlyUploadedImages.length > 0) {
-      await Promise.all(
-        newlyUploadedImages.map((publicId) =>
-          cloudinaryFileDelete(publicId).catch(() => {}),
-        ),
-      )
+    if (transactionStarted) {
+      await client.query('ROLLBACK')
     }
-
+    await cleanupCloudinaryImages(newlyUploadedImages, 'rolled-back image update')
     next(error)
   } finally {
     client.release()
@@ -897,16 +1214,25 @@ export const handleUpdateProductImages = async (req, res, next) => {
 
 export const handleSyncProductVariants = async (req, res, next) => {
   const client = await pool.connect()
+  let transactionStarted = false
   try {
     const { slug } = req.params
-    // 💡 বডি থেকে এখন variants এর পাশাপাশি total_quantity ও রিসিভ করছি
     const { variants, total_quantity } = req.body
 
-    if (!Array.isArray(variants)) {
-      throw createHttpError(400, 'variants must be an array')
+    validateVariants(variants)
+    if (
+      variants.some(
+        (variant) =>
+          variant.product_variant_id !== undefined &&
+          variant.product_variant_id !== null &&
+          !isUuid(variant.product_variant_id),
+      )
+    ) {
+      throw createHttpError(400, 'product_variant_id must be a valid UUID')
     }
 
     await client.query('BEGIN')
+    transactionStarted = true
 
     // ১. প্রোডাক্টের মূল তথ্য (id, sku) তুলে আনা
     const productResult = await client.query(
@@ -943,6 +1269,10 @@ export const handleSyncProductVariants = async (req, res, next) => {
           'Enter product quantity to convert into a single-item product.',
         )
       }
+      const quantity = Number(total_quantity)
+      if (!Number.isInteger(quantity) || quantity < 0) {
+        throw createHttpError(400, 'total_quantity must be a non-negative integer')
+      }
 
       // ৩.২ অর্ডার গার্ড চেক: এক্সিস্টিং ভ্যারিয়েন্টগুলোর সাথে কোনো অর্ডার আছে কিনা
       if (dbVariantIds.length > 0) {
@@ -970,7 +1300,7 @@ export const handleSyncProductVariants = async (req, res, next) => {
         {
           product_variant_id: null,
           price_modifier: 0,
-          quantity: Number(total_quantity) || 0,
+          quantity,
           options: [], // সিঙ্গেল প্রোডাক্টের কোনো কালার/সাইজ অপশন থাকবে না
         },
       ]
@@ -980,6 +1310,9 @@ export const handleSyncProductVariants = async (req, res, next) => {
     const incomingVariantIds = finalVariants
       .map((v) => v.product_variant_id)
       .filter((id) => id != null)
+    if (incomingVariantIds.some((id) => !dbVariantIds.includes(id))) {
+      throw createHttpError(404, 'Variant not found for this product')
+    }
 
     // ৫. যে আইডিগুলো ডাটাবেজে আছে কিন্তু ইনকামিং লিস্টে নাই, সেগুলো ইউজার সিঙ্গেল ডিলিট করেছে
     const idsToDelete = dbVariantIds.filter(
@@ -1043,13 +1376,15 @@ export const handleSyncProductVariants = async (req, res, next) => {
 
         if (variant.options && variant.options.length > 0) {
           for (const option of variant.options) {
-            if (option.option_value) {
-              await client.query(
-                `INSERT INTO variant_options (product_variant_id, option_name, option_value) 
-                 VALUES ($1, $2, $3)`,
-                [variantId, option.option_name, option.option_value],
-              )
-            }
+            await client.query(
+              `INSERT INTO variant_options (product_variant_id, option_name, option_value)
+               VALUES ($1, $2, $3)`,
+              [
+                variantId,
+                option.option_name.trim(),
+                option.option_value.trim(),
+              ],
+            )
           }
         }
 
@@ -1074,13 +1409,15 @@ export const handleSyncProductVariants = async (req, res, next) => {
         // অপশনস ইনসার্ট (যদি থাকে)
         if (variant.options && variant.options.length > 0) {
           for (const option of variant.options) {
-            if (option.option_value) {
-              await client.query(
-                `INSERT INTO variant_options (product_variant_id, option_name, option_value) 
-                 VALUES ($1, $2, $3)`,
-                [currentVariantId, option.option_name, option.option_value],
-              )
-            }
+            await client.query(
+              `INSERT INTO variant_options (product_variant_id, option_name, option_value)
+               VALUES ($1, $2, $3)`,
+              [
+                currentVariantId,
+                option.option_name.trim(),
+                option.option_value.trim(),
+              ],
+            )
           }
         }
 
@@ -1093,6 +1430,7 @@ export const handleSyncProductVariants = async (req, res, next) => {
     }
 
     await client.query('COMMIT')
+    transactionStarted = false
 
     // রেসপন্স মেসেজ ডাইনামিক করা হলো UI-তে প্রপার ফিডব্যাক দেওয়ার জন্য
     const isSingleProduct = variants.length === 0
@@ -1103,7 +1441,9 @@ export const handleSyncProductVariants = async (req, res, next) => {
         : 'Product variants synced successfully.',
     })
   } catch (error) {
-    await client.query('ROLLBACK')
+    if (transactionStarted) {
+      await client.query('ROLLBACK')
+    }
     next(error)
   } finally {
     client.release()
@@ -1120,15 +1460,20 @@ export const handleUpdateInventory = async (req, res, next) => {
     const { slug } = req.params
     const { product_variant_id, stock_quantity } = req.body
 
-    // ১. আর্লি ভ্যালিডেশন (ডেটাবেজে যাওয়ার আগেই আটকে দেওয়া)
-    if (!product_variant_id) {
-      throw createHttpError(400, 'Variant id is required')
+    if (!isUuid(product_variant_id)) {
+      throw createHttpError(400, 'Variant id must be a valid UUID')
     }
-    if (stock_quantity < 0) {
-      throw createHttpError(400, 'Quantity cannot be negative')
+    if (
+      stock_quantity === undefined ||
+      stock_quantity === null ||
+      (typeof stock_quantity === 'string' && !stock_quantity.trim()) ||
+      typeof stock_quantity === 'boolean' ||
+      !Number.isInteger(Number(stock_quantity)) ||
+      Number(stock_quantity) < 0
+    ) {
+      throw createHttpError(400, 'Quantity must be a non-negative integer')
     }
 
-    // ২. সরাসরি pool.query ব্যবহার (no transaction need so, no client or release)
     const updatedResult = await pool.query(
       `
       UPDATE inventory i
@@ -1142,12 +1487,11 @@ export const handleUpdateInventory = async (req, res, next) => {
         AND p.slug = $3
       RETURNING i.*
       `,
-      [stock_quantity, product_variant_id, slug],
+      [Number(stock_quantity), product_variant_id, slug],
     )
 
-    // ৩. আইডি বা স্ল্যাগ ম্যাচ না করলে rowCount ০ হবে
     if (updatedResult.rowCount === 0) {
-      throw createHttpError(404, 'Inventory not found or route mismatch!')
+      throw createHttpError(404, 'Inventory not found for this product')
     }
 
     return successResponse(res, {
@@ -1158,26 +1502,22 @@ export const handleUpdateInventory = async (req, res, next) => {
       },
     })
   } catch (error) {
-    next(error) // এখানে কোনো rollback বা release নাই, কারণ pool নিজেই সব হ্যান্ডেল করছে
+    next(error)
   }
 }
 
 export const handleDeleteProduct = async (req, res, next) => {
   const client = await pool.connect()
-
+  let transactionStarted = false
+  let imagePublicIds = []
   try {
     const { id } = req.params
-
-    // =========================
-    // 1. Validate Input
-    // =========================
-    if (!id) {
-      throw createHttpError(400, 'Product ID is required')
+    if (!isUuid(id)) {
+      throw createHttpError(400, 'Product ID must be a valid UUID')
     }
 
-    // =========================
-    // 2. Check Product Exists
-    // =========================
+    await client.query('BEGIN')
+    transactionStarted = true
     const existingProductResult = await client.query(
       `
       SELECT
@@ -1189,6 +1529,7 @@ export const handleDeleteProduct = async (req, res, next) => {
       FROM products
       WHERE id = $1
       LIMIT 1
+      FOR UPDATE
       `,
       [id],
     )
@@ -1199,16 +1540,6 @@ export const handleDeleteProduct = async (req, res, next) => {
 
     const existingProduct = existingProductResult.rows[0]
 
-    // =========================
-    // 3. Check Whether Product Has Any Orders
-    // =========================
-    // If this product appears in any order_items row,
-    // product deletion is blocked.
-    //
-    // This is the safest business rule because:
-    // - Order history must remain intact
-    // - Financial records must remain consistent
-    // - Customer invoices must continue to reference products
     const orderUsageResult = await client.query(
       `
       SELECT
@@ -1223,24 +1554,17 @@ export const handleDeleteProduct = async (req, res, next) => {
 
     if (totalOrderReferences > 0) {
       throw createHttpError(
-        400,
+        409,
         'This product cannot be deleted because it is used in existing orders',
       )
     }
 
-    // =========================
-    // 4. Begin Transaction
-    // =========================
-    await client.query('BEGIN')
+    const imagesResult = await client.query(
+      'SELECT public_id FROM product_images WHERE product_id = $1',
+      [id],
+    )
+    imagePublicIds = imagesResult.rows.map((image) => image.public_id)
 
-    // =========================
-    // 5. Delete Product
-    // =========================
-    // Related records will be deleted automatically because of:
-    // - product_variants.product_id ON DELETE CASCADE
-    // - product_images.product_id ON DELETE CASCADE
-    // - inventory -> cascades through product_variants
-    // - variant_options -> cascades through product_variants
     const deleteResult = await client.query(
       `
       DELETE FROM products
@@ -1255,19 +1579,14 @@ export const handleDeleteProduct = async (req, res, next) => {
       [id],
     )
 
-    // Safety check
     if (deleteResult.rows.length === 0) {
       throw createHttpError(404, 'Product not found')
     }
 
-    // =========================
-    // 6. Commit Transaction
-    // =========================
     await client.query('COMMIT')
+    transactionStarted = false
+    await cleanupCloudinaryImages(imagePublicIds, 'product deletion')
 
-    // =========================
-    // 7. Success Response
-    // =========================
     return successResponse(res, {
       statusCode: 200,
       message: 'Product deleted successfully',
@@ -1276,7 +1595,9 @@ export const handleDeleteProduct = async (req, res, next) => {
       },
     })
   } catch (error) {
-    await client.query('ROLLBACK')
+    if (transactionStarted) {
+      await client.query('ROLLBACK')
+    }
     next(error)
   } finally {
     client.release()
