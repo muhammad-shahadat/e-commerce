@@ -1,19 +1,15 @@
 import React, { useState } from 'react'
-import useUIStore from '../../stores/useUIStore'
 import { User, Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react'
 
 const Login = () => {
-  const { isMenuOpen } = useUIStore()
   const [showPassword, setShowPassword] = useState(false)
 
   return (
-    <main
-      className={`min-h-screen flex items-center justify-center bg-gray-50 px-6 py-12 transition-all duration-300 ${!isMenuOpen ? 'md:pl-5' : ''}`}
-    >
-      <div className="w-full max-w-lg bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-gray-100 flex flex-col p-8 md:p-12 gap-8 animate-in fade-in zoom-in-95 duration-500">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-4">
+      <div className="w-full max-w-lg bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-gray-100 flex flex-col p-4 md:p-6 gap-6 animate-in fade-in zoom-in-95 duration-500">
         {/* --- Header --- */}
         <div className="text-center space-y-2">
-          <h2 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight">
+          <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
             Create Account
           </h2>
           <p className="text-gray-500 font-medium">
@@ -22,7 +18,7 @@ const Login = () => {
         </div>
 
         {/* --- Input Area --- */}
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
           {/* Name Input */}
           <div className="relative group">
             <User
@@ -70,7 +66,7 @@ const Login = () => {
         </div>
 
         {/* --- Submit Button --- */}
-        <button className="w-full h-14 bg-gray-900 text-white font-black rounded-2xl hover:bg-indigo-600 transition-all shadow-xl active:scale-95 cursor-pointer flex items-center justify-center gap-2 group tracking-wide">
+        <button className="w-full h-12 text-[14px] bg-gray-900 text-white font-black rounded-2xl hover:bg-indigo-600 transition-all shadow-xl active:scale-95 cursor-pointer flex items-center justify-center gap-2 group tracking-wide">
           CONTINUE
           <ArrowRight
             size={20}
@@ -79,7 +75,7 @@ const Login = () => {
         </button>
 
         {/* --- Footer Links --- */}
-        <div className="space-y-6">
+        <div className="space-y-2">
           <p className="text-center text-gray-500 font-medium text-sm md:text-base">
             Already have an account?{' '}
             <span className="text-indigo-600 font-bold hover:underline cursor-pointer transition-all">
@@ -87,7 +83,7 @@ const Login = () => {
             </span>
           </p>
 
-          <div className="flex items-start gap-3 bg-gray-50 p-4 rounded-2xl border border-gray-100">
+          <div className="flex items-start gap-1.5 bg-gray-50 p-1 rounded-2xl border border-gray-100">
             <input
               type="checkbox"
               className="mt-1 w-4 h-4 accent-indigo-600 cursor-pointer"
@@ -110,7 +106,7 @@ const Login = () => {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   )
 }
 

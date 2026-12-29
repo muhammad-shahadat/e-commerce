@@ -52,10 +52,10 @@ const Hero = () => {
     // Set max-width and mx-auto to center content on large screens (1440px limit)
     <section className="relative w-full max-w-[1440px] mx-auto px-4 md:px-8 lg:px-10 py-4">
       {/* ─── ADMIN DASHBOARD BUTTON ─────────────────────────────────── */}
-      {/* এই বাটনটি হিরো সেকশনের টপ-রাইটে থাকবে, স্লাইডারের ওপরে ডিস্টার্ব করবে না */}
+      {/* This button will stay at the top-right of the hero section without interfering with the slider. */}
       <div className="absolute top-8 right-8 md:right-12 lg:right-14 z-20">
         <a
-          href={`${import.meta.env.VITE_ADMIN_SITE_URL || 'http://localhost:5173/admin'}`} // 👈 আপনার পরিবেশ ভেরিয়েবল অনুযায়ী চেঞ্জ করে নিয়েন
+          href={`${import.meta.env.VITE_ADMIN_SITE_URL || 'http://localhost:5173/admin'}`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center justify-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 bg-slate-900/90 text-white hover:bg-slate-900 border border-slate-800/50 backdrop-blur-sm font-bold rounded-xl transition-all shadow-lg active:scale-95 text-xs sm:text-sm whitespace-nowrap group cursor-pointer"

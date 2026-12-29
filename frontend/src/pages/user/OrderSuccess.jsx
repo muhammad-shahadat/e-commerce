@@ -4,7 +4,7 @@ import { CheckCircle2 } from 'lucide-react' // আইকন ইমপোর্�
 const OrderSuccess = () => {
   const location = useLocation()
 
-  // আপনার ব্যাকএন্ড থেকে আসা payload অবজেক্টটা এখানে 'orderData' হিসেবে রিসিভ হচ্ছে
+  // ব্যাকএন্ড থেকে আসা payload অবজেক্টটা এখানে 'orderData' হিসেবে রিসিভ হচ্ছে
   const orderData = location.state?.orderData
 
   // যদি ডাটা না থাকে
@@ -27,7 +27,6 @@ const OrderSuccess = () => {
   return (
     <div className="max-w-3xl mx-auto py-10 px-4 text-center">
       <div className="mb-6 flex justify-center">
-        {/* SVG এর বদলে এখন Lucide-এর আইকন */}
         <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
           <CheckCircle2 size={40} strokeWidth={3} />
         </div>

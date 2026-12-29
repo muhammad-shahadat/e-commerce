@@ -7,21 +7,18 @@ import { initKeepAlive } from './src/helper/keepAlive.js'
 const port = process.env.PORT || 4000
 
 ;(async () => {
+  app.listen(port, () => {
+    console.log(`server is running at http://localhost:${port}`)
+
+    if (process.env.NODE_ENV === 'production') {
+      initKeepAlive()
+    }
+  })
+
   try {
     await pool.query('SELECT NOW()')
-    console.log('Neon Database connected successfully')
-
-    app.listen(port, () => {
-      console.log(`server is running at http://localhost:${port}`)
-
-      // 💡 ২. সার্ভার সফলভাবে রান হওয়ার পর যদি প্রোডাকশন হয়, তবেই ক্রন জব চালু হবে
-      if (process.env.NODE_ENV === 'production') {
-        initKeepAlive()
-        console.log('🚀 Production Keep-Alive Mechanism has been activated.')
-      }
-    })
+    console.log('Database connected successfully')
   } catch (error) {
-    console.error('Failed to connect to database:', error.message)
-    process.exit(1)
+    console.warn('Database startup check failed:', error.message)
   }
 })()

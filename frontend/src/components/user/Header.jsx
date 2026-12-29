@@ -35,13 +35,13 @@ const Header = () => {
   return (
     <>
       <header className="fixed top-0 left-0 w-full bg-white shadow-sm z-[999] border-b border-gray-100">
-        {/* --- মেইন কন্টেইনার --- */}
+        {/* --- মেইন কন্টেইনার for Desktop version --- */}
         <div className="h-16 md:h-20 flex items-center justify-between px-4 md:px-16 gap-2 md:gap-10">
           {/* ১. লোগো এবং মেনু বাটন (shrink-0 দেওয়া হয়েছে যেন মোবাইল স্ক্রিনে চ্যাপ্টা না হয়) */}
           <div className="flex items-center gap-1 md:gap-3 flex-shrink-0">
             <button
               onClick={() => setIsMenuOpen(true)}
-              className="p-1.5 md:p-2 hover:bg-gray-100 rounded-lg transition-all"
+              className="p-1.5 md:p-2 hover:bg-gray-100 cursor-pointer rounded-lg transition-all"
             >
               <Menu
                 size={24}
@@ -101,7 +101,7 @@ const Header = () => {
           </div>
         </div>
 
-        {/* ৪. মোবাইল সার্চবার (প্যাডিং এবং বর্ডার-টপ দিয়ে সুন্দর ফিনিশিং দেওয়া হয়েছে) */}
+        {/* ৪. মোবাইল সার্চবার (প্যাডিং এবং বর্ডার-টপ দিয়ে সুন্দর ফিনিশিং দেওয়া হয়েছে) user jokhon mobile version ey thakbe, eta main Desktop version container er niche asbe */}
         <div className="md:hidden px-4 pb-3 pt-1 border-t border-gray-50">
           <form onSubmit={handleSearch} className="relative">
             <input
@@ -121,12 +121,15 @@ const Header = () => {
         </div>
       </header>
 
-      {/* --- সাইডবার ড্রয়ার --- */}
+      {/**---header er kaj sesh. ekhon sidebar drawer er kaj. ei sidebar ta desktop + mobile dui version ei thakbe. header part ey thaka menu button icon ey click korle eita asbe.---- */}
+
+      {/* --- ei div ta সাইডবার ড্রয়ার er jonne close button hisebe kaj korbe. mane jokhon sidebar ta open hobe tokhon ei div ta dim effect diye z-index er jonne pura display (sidebar content chara karon tar z-index etar ceye besi thakbe.) tey ekta dim effect dibe. ei effect er jekono jaygay click korlei sidebar drawer ta close hoye jabe.--- */}
       <div
         className={`fixed inset-0 bg-black/40 backdrop-blur-[2px] z-[1000] transition-opacity duration-300 ${isMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}
         onClick={() => setIsMenuOpen(false)}
       ></div>
 
+      {/* --- সাইডবার ড্রয়ার --- */}
       <aside
         className={`fixed top-0 left-0 h-full w-[280px] bg-white z-[1001] shadow-2xl transform transition-transform duration-300 ease-in-out ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -135,16 +138,16 @@ const Header = () => {
             <span className="text-xl font-bold text-gray-800">Menu</span>
             <button
               onClick={() => setIsMenuOpen(false)}
-              className="p-2 text-gray-400 hover:text-red-500 rounded-full hover:bg-red-50 transition-all"
+              className="p-2 text-gray-400 hover:text-red-500 rounded-full cursor-pointer hover:bg-red-50 transition-all"
             >
               <X size={26} />
             </button>
           </div>
 
           <nav className="flex flex-col gap-1 h-[calc(100vh-250px)] overflow-y-auto pr-2 custom-scrollbar">
-            <p className="text-[10px] uppercase font-bold text-gray-400 px-3 mb-2 tracking-widest">
+            {/* <p className="text-[10px] uppercase font-bold text-gray-400 px-3 mb-2 tracking-widest">
               Main
-            </p>
+            </p> */}
             <Link
               to="/"
               onClick={() => setIsMenuOpen(false)}
@@ -160,7 +163,7 @@ const Header = () => {
               All Products
             </Link>
 
-            <p className="text-[10px] uppercase font-bold text-gray-400 px-3 mt-4 mb-2 tracking-widest">
+            <p className="text-[12px] uppercase font-bold text-gray-400 px-3 mt-4 mb-2 tracking-widest">
               Categories
             </p>
 

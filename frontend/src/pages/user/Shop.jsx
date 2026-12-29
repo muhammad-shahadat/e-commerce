@@ -14,7 +14,7 @@ import Item from '../../components/user/Item'
 const Shop = () => {
   const [searchParams, setSearchParams] = useSearchParams()
 
-  // ক্যাটাগরি ডাটা (আপনার হুক সরাসরি payload রিটার্ন করছে)
+  // ক্যাটাগরি ডাটা (হুক সরাসরি payload রিটার্ন করছে)
   const { data: categories } = useGetCategories()
 
   // URL Params ধরা
@@ -23,7 +23,7 @@ const Shop = () => {
   const search = searchParams.get('search') || ''
   const page = Number(searchParams.get('page')) || 1
 
-  // প্রোডাক্ট ডাটা (আপনার হুক সরাসরি payload রিটার্ন করছে)
+  // প্রোডাক্ট ডাটা (হুক সরাসরি payload রিটার্ন করছে)
   const { data, isLoading, isError } = useGetProducts({
     category, // it stores category slug.
     sort,
@@ -33,7 +33,7 @@ const Shop = () => {
   })
 
   // ডাটা ম্যাপিং সহজ করার জন্য ভেরিয়েবলে রাখা
-  // কারণ আপনার হুকে লেখা আছে: return res.data.payload
+  // কারণ হুকে লেখা আছে: return res.data.payload
   const productList = data?.productData || []
   const pagination = data?.pagination || {}
 

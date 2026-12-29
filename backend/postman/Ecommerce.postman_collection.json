@@ -8,6 +8,130 @@
   },
   "item": [
     {
+      "name": "Batch 1 - Foundation",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ready",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ready",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ready"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Batch 2 - Admin Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Protected Category Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Test Category\",\n  \"categoryCode\": \"TEST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "productRoute",
       "item": [
         {
@@ -75,7 +199,7 @@
               ]
             },
             "url": {
-              "raw": "http://localhost:3000/api/products/",
+              "raw": "{{baseUrl}}/api/v1/products/",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -158,7 +282,7 @@
               ]
             },
             "url": {
-              "raw": "http://localhost:3000/api/products/",
+              "raw": "{{baseUrl}}/api/v1/products/",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -241,7 +365,7 @@
               ]
             },
             "url": {
-              "raw": "http://localhost:3000/api/products/related/11d77529-ed60-4f1e-833f-7e652c14616f?exclude=39c08d98-2c3b-4b68-9b81-b4e6cd3f1cc1",
+              "raw": "{{baseUrl}}/api/v1/products/related/11d77529-ed60-4f1e-833f-7e652c14616f?exclude=39c08d98-2c3b-4b68-9b81-b4e6cd3f1cc1",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -331,7 +455,7 @@
               ]
             },
             "url": {
-              "raw": "http://localhost:3000/api/products/premium-cotton-t-shirt-94766",
+              "raw": "{{baseUrl}}/api/v1/products/premium-cotton-t-shirt-94766",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -361,7 +485,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:3000/api/products/premium-cotton-t-shirt-46359/basic-info",
+              "raw": "{{baseUrl}}/api/v1/products/premium-cotton-t-shirt-46359/basic-info",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -392,7 +516,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:3000/api/products/premium-cotton-t-shirt-94766/variants",
+              "raw": "{{baseUrl}}/api/v1/products/premium-cotton-t-shirt-94766/variants",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -423,7 +547,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:3000/api/products/premium-cotton-t-shirt-94766/inventory",
+              "raw": "{{baseUrl}}/api/v1/products/premium-cotton-t-shirt-94766/inventory",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -512,7 +636,7 @@
               ]
             },
             "url": {
-              "raw": "http://localhost:3000/api/categories/",
+              "raw": "{{baseUrl}}/api/v1/categories/",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -542,7 +666,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:3000/api/categories/",
+              "raw": "{{baseUrl}}/api/v1/categories/",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -577,7 +701,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:3000/api/orders/",
+              "raw": "{{baseUrl}}/api/v1/orders/",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -598,7 +722,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/orders",
+              "raw": "{{baseUrl}}/api/v1/orders",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -618,7 +742,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/orders/f853cea1-cc45-4af9-837d-86fcfa21501e",
+              "raw": "{{baseUrl}}/api/v1/orders/f853cea1-cc45-4af9-837d-86fcfa21501e",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -644,7 +768,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/admin/dashboard/stats",
+              "raw": "{{baseUrl}}/api/v1/admin/dashboard/stats",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -666,7 +790,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/admin/dashboard/charts",
+              "raw": "{{baseUrl}}/api/v1/admin/dashboard/charts",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -693,7 +817,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/admin/inventory/low-stock",
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/low-stock",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -710,6 +834,23 @@
           "response": []
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "adminUsername",
+      "value": "test-admin",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "secret"
     }
   ]
 }

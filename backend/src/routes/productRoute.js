@@ -11,6 +11,7 @@ import {
   handleUpdateProductImages,
 } from '../controllers/productController.js'
 import imageUpload from '../middleware/uploadFile.js'
+import { requireAuth, requireAdmin } from '../middleware/authMiddleware.js'
 
 const router = express.Router()
 
@@ -34,6 +35,8 @@ req.files = {
 // CREATE product → POST /api/products
 router.post(
   '/',
+  requireAuth,
+  requireAdmin,
   imageUpload.fields([
     { name: 'mainImage', maxCount: 1 },
     { name: 'subImages', maxCount: 3 },
@@ -51,10 +54,12 @@ router.get('/:slug', handleGetProduct)
 
 router.get('/related/:categoryId', handleGetRelatedProducts)
 
-router.patch('/:slug/basic-info', handleUpdateProductBasicInfo)
+router.patch('/:slug/basic-info', requireAuth, requireAdmin, handleUpdateProductBasicInfo)
 
 router.patch(
   '/:slug/images',
+  requireAuth,
+  requireAdmin,
   imageUpload.fields([
     { name: 'mainImage', maxCount: 1 },
     { name: 'subImages', maxCount: 3 },
@@ -62,11 +67,11 @@ router.patch(
   handleUpdateProductImages,
 )
 
-router.patch('/:slug/variants', handleSyncProductVariants)
+router.patch('/:slug/variants', requireAuth, requireAdmin, handleSyncProductVariants)
 
-router.patch('/:slug/inventory', handleUpdateInventory)
+router.patch('/:slug/inventory', requireAuth, requireAdmin, handleUpdateInventory)
 
 // DELETE product → DELETE /api/products/:id
-router.delete('/:id', handleDeleteProduct)
+router.delete('/:id', requireAuth, requireAdmin, handleDeleteProduct)
 
 export default router

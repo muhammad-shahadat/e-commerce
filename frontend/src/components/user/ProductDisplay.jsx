@@ -71,8 +71,8 @@ const ProductDisplay = ({ productData }) => {
     const orderPayload = {
       ...formData,
 
-      total: finalTotal, // আপনার DB কলাম: total
-      shipping_charge: shippingFee, // আপনার DB কলাম: shipping_charge
+      total: finalTotal, // DB কলাম: total
+      shipping_charge: shippingFee, // DB কলাম: shipping_charge
 
       // প্রোডাক্টের লিস্ট (যা পরে order_items টেবিলে লুপ চালিয়ে ঢুকবে)
       items: [
