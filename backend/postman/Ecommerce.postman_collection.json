@@ -840,7 +840,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"customer_name\": \"Md Shahadat Hossain\",\r\n  \"customer_email\": \"shahadat@example.com\",\r\n  \"customer_phone\": \"01700000000\",\r\n  \"shipping_address_line1\": \"House 12, Road 5, Sector 7\",\r\n  \"shipping_address_line2\": \"Uttara\",\r\n  \"shipping_city\": \"Dhaka\",\r\n  \"shipping_state\": \"Dhaka\",\r\n  \"shipping_postal_code\": \"1230\",\r\n  \"shipping_country\": \"Bangladesh\",\r\n  \"payment_method\": \"COD\",\r\n  \"total\": 1250.50,\r\n  \"shipping_charge\": 60.00,\r\n  \"items\": [\r\n    {\r\n      \"product_id\": \"f8672de9-cfe1-489b-816b-75f4e158457b\",\r\n      \"product_variant_id\": \"04df9747-1b23-448e-a687-05bf58e69861\", \r\n      \"price\": 1190.50,\r\n      \"quantity\": 1\r\n    }\r\n  ]\r\n}",
+              "raw": "{\r\n  \"customer_name\": \"Postman Guest\",\r\n  \"customer_email\": \"guest@example.com\",\r\n  \"customer_phone\": \"01700000000\",\r\n  \"shipping_address_line1\": \"House 12, Road 5, Sector 7\",\r\n  \"shipping_address_line2\": \"Uttara\",\r\n  \"shipping_city\": \"Dhaka\",\r\n  \"shipping_state\": \"Dhaka\",\r\n  \"shipping_postal_code\": \"1230\",\r\n  \"shipping_country\": \"Bangladesh\",\r\n  \"payment_method\": \"CARD\",\r\n  \"total\": 0.02,\r\n  \"shipping_charge\": 0.01,\r\n  \"items\": [\r\n    {\r\n      \"product_id\": \"{{productId}}\",\r\n      \"product_variant_id\": \"{{variantId}}\",\r\n      \"price\": 0.01,\r\n      \"quantity\": 1\r\n    }\r\n  ]\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -858,6 +858,82 @@
                 "api",
                 "orders",
                 ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const payload = pm.response.json().payload;",
+                  "  pm.collectionVariables.set('orderId', payload.order.id);",
+                  "  pm.collectionVariables.set('trackingToken', payload.order.tracking_token);",
+                  "  pm.collectionVariables.set('orderNumber', payload.order.order_number);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "track order with token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/track?token={{trackingToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "track"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{trackingToken}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "cancel order and restock",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelled\",\n  \"admin_note\": \"Cancelled via Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}"
               ]
             }
           },
@@ -889,7 +965,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/orders/f853cea1-cc45-4af9-837d-86fcfa21501e",
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -898,7 +974,7 @@
               "path": [
                 "api",
                 "orders",
-                "f853cea1-cc45-4af9-837d-86fcfa21501e"
+                "{{orderId}}"
               ]
             }
           },
@@ -998,6 +1074,31 @@
       "key": "adminPassword",
       "value": "",
       "type": "secret"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "variantId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "trackingToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderNumber",
+      "value": "",
+      "type": "string"
     }
   ]
 }
