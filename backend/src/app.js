@@ -13,6 +13,7 @@ import orderRouter from './routes/orderRoute.js'
 import dashboardRouter from './routes/dashboardRoute.js'
 import inventoryRouter from './routes/inventoryRoute.js'
 import authRouter from './routes/authRoute.js'
+import settingsRouter from './routes/settingsRoute.js'
 
 const app = express()
 
@@ -70,6 +71,7 @@ app.get('/ready', async (req, res) => {
 app.use('/api/v1/products', productRouter)
 app.use('/api/v1/categories', categoryRouter)
 app.use('/api/v1/auth', authRouter)
+app.use('/api/v1', settingsRouter)
 
 //orders route
 app.use('/api/v1/orders', orderRouter)

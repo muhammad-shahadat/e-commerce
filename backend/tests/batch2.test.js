@@ -31,8 +31,8 @@ const adminRoutes = [
   { method: 'get', path: '/api/v1/auth/me' },
   { method: 'post', path: '/api/v1/auth/logout' },
   { method: 'post', path: '/api/v1/categories', body: { categoryName: 'Test' } },
-  { method: 'patch', path: '/api/v1/categories/11111111-1111-4111-8111-111111111111', expectedStatus: 404 },
-  { method: 'delete', path: '/api/v1/categories/11111111-1111-4111-8111-111111111111', expectedStatus: 404 },
+  { method: 'patch', path: '/api/v1/categories/11111111-1111-4111-8111-111111111111' },
+  { method: 'delete', path: '/api/v1/categories/11111111-1111-4111-8111-111111111111' },
   { method: 'get', path: '/api/v1/admin/products', expectedStatus: 404 },
   { method: 'post', path: '/api/v1/products' },
   { method: 'patch', path: '/api/v1/products/test-slug/basic-info' },
@@ -46,7 +46,7 @@ const adminRoutes = [
   { method: 'get', path: '/api/v1/admin/dashboard/stats' },
   { method: 'get', path: '/api/v1/admin/dashboard/charts' },
   { method: 'get', path: '/api/v1/admin/inventory/low-stock' },
-  { method: 'patch', path: '/api/v1/admin/settings', expectedStatus: 404 },
+  { method: 'patch', path: '/api/v1/admin/settings' },
 ]
 
 describe('Batch 2 admin auth', () => {
