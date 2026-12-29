@@ -1,11 +1,22 @@
 import pool from '../../config/db.js'
 import { successResponse } from '../controllers/responseController.js'
+import createHttpError from 'http-errors'
 
 // ======================================================
 // GET /api/admin/dashboard/stats
 // ======================================================
 export const handleGetDashboardStats = async (req, res, next) => {
   try {
+    const settingsResult = await pool.query(
+      'SELECT low_stock_threshold FROM store_settings WHERE id = 1',
+    )
+    if (settingsResult.rows.length !== 1) {
+      throw createHttpError(500, 'Store settings are unavailable')
+    }
+    const lowStockThreshold = Number(
+      settingsResult.rows[0].low_stock_threshold,
+    )
+
     const [
       revenueResult,
       totalOrdersResult,
@@ -71,8 +82,9 @@ export const handleGetDashboardStats = async (req, res, next) => {
         `
         SELECT COUNT(product_variant_id) AS low_stock_items
         FROM inventory
-        WHERE quantity <= 5
+        WHERE quantity <= $1
         `,
+        [lowStockThreshold],
       ),
     ])
 
@@ -89,6 +101,7 @@ export const handleGetDashboardStats = async (req, res, next) => {
         lowStockProducts: Number(
           lowStockProductsResult.rows[0].low_stock_items, // Updated flag name to match
         ),
+        lowStockThreshold,
       },
     })
   } catch (error) {

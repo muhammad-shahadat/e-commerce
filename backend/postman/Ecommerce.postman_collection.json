@@ -1040,7 +1040,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/inventory/low-stock",
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/low-stock?page=1&limit=10&threshold=5&search=",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -1051,6 +1051,12 @@
                 "admin",
                 "inventory",
                 "low-stock"
+              ],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "threshold", "value": "5", "description": "Optional; defaults to store_settings.low_stock_threshold" },
+                { "key": "search", "value": "" }
               ]
             }
           },

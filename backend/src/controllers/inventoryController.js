@@ -1,5 +1,6 @@
 import pool from '../../config/db.js'
 import { successResponse } from '../controllers/responseController.js'
+import createHttpError from 'http-errors'
 
 // ======================================================
 // GET /api/admin/inventory/low-stock
@@ -10,7 +11,29 @@ export const handleGetLowStockProducts = async (req, res, next) => {
     // ── ১. Query params parse & sanitize ──────────────────
     const page = Math.max(1, parseInt(req.query.page) || 1)
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10))
-    const threshold = Math.max(0, parseInt(req.query.threshold) || 5)
+
+    let threshold
+    if (req.query.threshold === undefined) {
+      const settingsResult = await pool.query(
+        'SELECT low_stock_threshold FROM store_settings WHERE id = 1',
+      )
+      if (settingsResult.rows.length !== 1) {
+        throw createHttpError(500, 'Store settings are unavailable')
+      }
+      threshold = Number(settingsResult.rows[0].low_stock_threshold)
+    } else {
+      if (
+        typeof req.query.threshold !== 'string' ||
+        !/^\d+$/.test(req.query.threshold)
+      ) {
+        throw createHttpError(400, 'Threshold must be a non-negative integer')
+      }
+      threshold = Number(req.query.threshold)
+      if (!Number.isSafeInteger(threshold) || threshold < 0) {
+        throw createHttpError(400, 'Threshold must be a non-negative integer')
+      }
+    }
+
     const search = req.query.search?.trim() || ''
     const offset = (page - 1) * limit
 
