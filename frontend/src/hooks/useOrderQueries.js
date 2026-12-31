@@ -29,11 +29,25 @@ export const useGetOrder = (id) => {
 export const useTrackOrder = () =>
   useMutation({
     mutationFn: async ({ trackingToken, orderNumber, phone }) => {
-      const res = await api.post('/api/v1/orders/track', {
-        tracking_token: trackingToken,
-        order_number: orderNumber,
-        phone,
+      const params = trackingToken
+        ? { token: trackingToken }
+        : { orderNumber, phone }
+      const res = await api.get('/api/v1/orders/track', {
+        params,
       })
       return getApiPayload(res)
     },
+  })
+
+export const useGetTrackedOrder = (trackingToken, enabled = true) =>
+  useQuery({
+    queryKey: ['tracked-order', trackingToken],
+    queryFn: async () => {
+      const res = await api.get('/api/v1/orders/track', {
+        params: { token: trackingToken },
+      })
+      return getApiPayload(res)
+    },
+    enabled: Boolean(trackingToken) && enabled,
+    retry: false,
   })

@@ -1,138 +1,216 @@
-import { useLocation, Link } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react' // আইকন ইমপোর্ট করলাম
+import { CheckCircle2, Copy, PackageCheck, Truck } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+
+import { useGetTrackedOrder } from '../../hooks/useOrderQueries'
 import { useGetSettings } from '../../hooks/useSettingsQueries'
 import { formatCurrency } from '../../utils/formatCurrency'
 
 const OrderSuccess = () => {
   const location = useLocation()
-  const { data: settings } = useGetSettings()
-
-  // ব্যাকএন্ড থেকে আসা payload অবজেক্টটা এখানে 'orderData' হিসেবে রিসিভ হচ্ছে
+  const [searchParams] = useSearchParams()
   const orderData = location.state?.orderData
+  const trackingToken = searchParams.get('token') || ''
+  const trackedOrderQuery = useGetTrackedOrder(trackingToken, !orderData?.order)
+  const { data: settings } = useGetSettings()
+  const [copied, setCopied] = useState(false)
 
-  // যদি ডাটা না থাকে
-  if (!orderData || !orderData.order) {
+  const order = orderData?.order || trackedOrderQuery.data?.order
+  const items = orderData?.items || trackedOrderQuery.data?.items || []
+  const token = order?.tracking_token || trackingToken
+
+  const copyTrackingToken = async () => {
+    if (!token || !navigator.clipboard) return
+
+    try {
+      await navigator.clipboard.writeText(token)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  if (!order && trackedOrderQuery.isPending && trackingToken) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <p className="text-xl font-bold text-gray-500">
-          No order details found!
+      <div className="min-h-[60vh] bg-gray-50/70 px-4 py-16">
+        <p className="mx-auto max-w-2xl text-center text-sm text-gray-500" role="status">
+          Loading your order details…
         </p>
-        <Link to="/" className="mt-4 text-indigo-600 underline">
-          Go Back to Shopping
-        </Link>
       </div>
     )
   }
 
-  // ক্লিন রাখার জন্য payload থেকে order এবং items আলাদা করে নিচ্ছি
-  const { order, items } = orderData
+  if (!order) {
+    return (
+      <div className="min-h-[60vh] bg-gray-50/70 px-4 py-12 sm:py-16">
+        <section className="mx-auto max-w-xl rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm sm:p-9">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+            <PackageCheck size={25} aria-hidden="true" />
+          </span>
+          <h1 className="mt-5 text-2xl font-bold tracking-tight text-gray-900">
+            Order details unavailable
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-gray-500" role={trackedOrderQuery.isError ? 'alert' : undefined}>
+            {trackedOrderQuery.isError
+              ? trackedOrderQuery.error?.apiMessage ||
+                'We could not load this order. Check the tracking details and try again.'
+              : 'This page needs an order confirmation or tracking token to show your order.'}
+          </p>
+          <Link
+            to="/track"
+            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            Track an order
+          </Link>
+        </section>
+      </div>
+    )
+  }
 
   return (
-    <div className="max-w-3xl mx-auto py-10 px-4 text-center">
-      <div className="mb-6 flex justify-center">
-        <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
-          <CheckCircle2 size={40} strokeWidth={3} />
-        </div>
-      </div>
-
-      <h1 className="text-3xl font-black text-green-600 mb-2">
-        Congratulations!
-      </h1>
-      <p className="text-gray-600 mb-8">
-        Your order has been placed successfully.
-      </p>
-
-      <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-xl text-left mb-8">
-        <h2 className="font-black text-xl mb-4 border-b border-gray-50 pb-4 text-gray-900">
-          Order Summary
-        </h2>
-
-        {/* মেইন অর্ডার ইনফো */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-6">
-          <div>
-            <p className="text-gray-600 uppercase tracking-widest text-[10px] font-bold">
-              Order ID
-            </p>
-            <p className="font-bold text-gray-700">
-              {order.order_number ? `#${order.order_number}` : `#${order.id}`}
-            </p>
-          </div>
-          <div>
-            <p className="text-gray-600 uppercase tracking-widest text-[10px] font-bold">
-              Customer Name
-            </p>
-            <p className="font-bold text-gray-700">{order.customer_name}</p>
-          </div>
-          <div>
-            <p className="text-gray-600 uppercase tracking-widest text-[10px] font-bold">
-              Phone
-            </p>
-            <p className="font-bold text-gray-700">{order.customer_phone}</p>
-          </div>
-          <div>
-            <p className="text-gray-600 uppercase tracking-widest text-[10px] font-bold">
-              Payment Method
-            </p>
-            <p className="font-bold text-indigo-400">{order.payment_method}</p>
-          </div>
-        </div>
-
-        {/* প্রোডাক্ট লিস্ট */}
-        <div className="mt-6">
-          <p className="text-gray-500 uppercase tracking-widest text-[10px] font-bold mb-3">
-            Purchased Items
+    <div className="bg-gray-50/70 px-4 py-9 sm:py-14">
+      <main className="mx-auto max-w-3xl">
+        <section className="mb-6 rounded-2xl border border-green-100 bg-white px-5 py-8 text-center shadow-sm sm:px-9 sm:py-10">
+          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-green-600">
+            <CheckCircle2 size={34} strokeWidth={2.5} aria-hidden="true" />
+          </span>
+          <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-green-700">
+            Order confirmed
           </p>
-          <div className="space-y-3">
-            {items?.map((item, index) => (
-              <div
-                key={index}
-                className="flex justify-between items-center bg-gray-50 p-4 rounded-2xl"
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+            Thank you for your order
+          </h1>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-gray-500">
+            We’ve received your order. Pay the confirmed amount in cash when it
+            arrives.
+          </p>
+          <p className="mt-5 inline-flex min-h-10 items-center rounded-full bg-gray-50 px-4 text-sm font-semibold text-gray-800">
+            Order #{order.order_number || order.id}
+          </p>
+        </section>
+
+        <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex flex-col gap-3 border-b border-gray-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">
+                Order summary
+              </p>
+              <h2 className="mt-1 text-lg font-bold tracking-tight text-gray-900">
+                Your items
+              </h2>
+            </div>
+            <span className="inline-flex min-h-9 w-fit items-center gap-2 rounded-full bg-blue-50 px-3 text-xs font-semibold capitalize text-blue-700">
+              <Truck size={15} aria-hidden="true" />
+              {String(order.status || 'pending').replaceAll('_', ' ')}
+            </span>
+          </div>
+
+          <ul className="divide-y divide-gray-100">
+            {items.map((item, index) => (
+              <li
+                key={item.item_id || item.id || `${item.product_id || 'item'}-${index}`}
+                className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex flex-col">
-                  <span className="font-bold text-gray-700">
-                    {item.product_name}
-                  </span>
-                  {item.variant_options.map((op, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between"
-                    >
-                      <span className="text-gray-700">{op.option_name}:</span>
-                      <span className="text-gray-700">{op.option_value}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-col">
-                  <p className="font-black text-gray-700">
-                    Price: {formatCurrency(item.price, settings)}
+                <div className="min-w-0">
+                  <p className="font-semibold text-gray-900">
+                    {item.product_title_snapshot || item.product_name || 'Product'}
                   </p>
-                  <p className="font-black text-gray-700">
+                  {item.variant_label_snapshot && (
+                    <p className="mt-1 text-sm text-gray-500">
+                      {item.variant_label_snapshot}
+                    </p>
+                  )}
+                  {Array.isArray(item.variant_options) &&
+                    item.variant_options.length > 0 && (
+                      <p className="mt-1 text-sm text-gray-500">
+                        {item.variant_options
+                          .map(
+                            (option) =>
+                              `${option.option_name}: ${option.option_value}`,
+                          )
+                          .join(' · ')}
+                      </p>
+                    )}
+                  <p className="mt-1 text-sm text-gray-500">
                     Qty: {item.quantity}
                   </p>
-                  <p className="font-black text-gray-700">
-                    Subtotal: {formatCurrency(item.subtotal, settings)}
+                </div>
+                <div className="text-sm font-semibold text-gray-800 sm:text-right">
+                  <p>{formatCurrency(item.price, settings)} each</p>
+                  {item.subtotal !== undefined && (
+                    <p className="mt-1 text-gray-500">
+                      Item total: {formatCurrency(item.subtotal, settings)}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-2 space-y-3 border-t border-gray-100 pt-5 text-sm">
+            {order.subtotal !== undefined && (
+              <div className="flex justify-between gap-4 text-gray-600">
+                <span>Items subtotal</span>
+                <span>{formatCurrency(order.subtotal, settings)}</span>
+              </div>
+            )}
+            {order.shipping_charge !== undefined && (
+              <div className="flex justify-between gap-4 text-gray-600">
+                <span>Delivery</span>
+                <span>{formatCurrency(order.shipping_charge, settings)}</span>
+              </div>
+            )}
+            <div className="flex justify-between gap-4 border-t border-gray-100 pt-4 text-base font-bold text-gray-900">
+              <span>Due on delivery</span>
+              <span>{formatCurrency(order.total, settings)}</span>
+            </div>
+            <p className="text-xs text-gray-500">
+              Payment method: Cash on Delivery
+            </p>
+          </div>
+
+          {token && (
+            <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-gray-900">
+                    Keep your tracking token
+                  </p>
+                  <p className="mt-1 break-all font-mono text-xs text-gray-600">
+                    {token}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={copyTrackingToken}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition hover:border-blue-600 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  <Copy size={16} aria-hidden="true" />
+                  {copied ? 'Copied' : 'Copy token'}
+                </button>
               </div>
-            ))}
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            {token && (
+              <Link
+                to={`/track?token=${encodeURIComponent(token)}`}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                Track this order
+              </Link>
+            )}
+            <Link
+              to="/shop"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-gray-200 bg-white px-5 text-sm font-semibold text-gray-700 transition hover:border-blue-600 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            >
+              Continue shopping
+            </Link>
           </div>
-        </div>
-
-        {/* টোটাল */}
-        <div className="mt-8 pt-6 border-t border-dashed border-gray-200 flex justify-between items-center">
-          <h3 className="text-lg font-bold text-gray-900">Total Paid</h3>
-          <p className="text-3xl font-black text-indigo-600">
-            {formatCurrency(order.total, settings)}
-          </p>
-        </div>
-      </div>
-
-      <Link
-        to="/"
-        className="inline-block bg-gray-700 text-white px-10 py-4 rounded-2xl font-black hover:bg-indigo-600 transition-all shadow-lg active:scale-95"
-      >
-        Continue Shopping
-      </Link>
+        </section>
+      </main>
     </div>
   )
 }

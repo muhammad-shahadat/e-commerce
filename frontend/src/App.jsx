@@ -17,6 +17,7 @@ import ScrollToTop from './components/shared/ScrollToTop'
 import Loading from './pages/shared/Loading'
 import useUIStore from './stores/useUIStore'
 import OrderSuccess from './pages/user/OrderSuccess'
+import OrderTracking from './pages/user/OrderTracking'
 import Shop from './pages/user/Shop'
 import ProductList from './pages/admin/ProductList'
 import ProductEditPage from './pages/admin/ProductEditPage'
@@ -78,6 +79,7 @@ function App() {
                     <Route path="/cart" element={<Cart />} />
                     <Route path="/product/:slug" element={<Product />} />
                     <Route path="/order-success" element={<OrderSuccess />} />
+                    <Route path="/track" element={<OrderTracking />} />
                 </Route>
 
                 {/* ─── ADMIN ROUTES ───────────────────────────────────────── */}

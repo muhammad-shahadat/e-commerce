@@ -56,7 +56,11 @@ const CartItemsTotal = () => {
         onSuccess: (orderData) => {
           clearCart()
           setShowCheckout(false)
-          navigate('/order-success', { state: { orderData } })
+          const token = orderData?.order?.tracking_token
+          const search = token
+            ? `?token=${encodeURIComponent(token)}`
+            : ''
+          navigate(`/order-success${search}`, { state: { orderData } })
         },
       },
     )

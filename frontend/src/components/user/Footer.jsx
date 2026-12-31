@@ -60,6 +60,14 @@ const Footer = () => {
               </li>
               <li>
                 <Link
+                  to="/track"
+                  className="inline-flex min-h-11 items-center text-sm text-gray-500 transition hover:text-blue-600"
+                >
+                  Track an order
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/admin/login"
                   className="inline-flex min-h-11 items-center text-sm text-gray-500 transition hover:text-blue-600"
                 >
