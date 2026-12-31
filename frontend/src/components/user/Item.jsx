@@ -1,76 +1,69 @@
-import React from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, Star } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useGetSettings } from '../../hooks/useSettingsQueries'
 import { formatCurrency } from '../../utils/formatCurrency'
 import SafeImage from '../shared/SafeImage'
 
-const Item = (props) => {
+const Item = ({
+  title,
+  category,
+  image,
+  newPrice,
+  oldPrice,
+  slug,
+}) => {
   const { data: settings } = useGetSettings()
-  const imageUrl = props.image
+  const hasDiscount = Number(oldPrice) > Number(newPrice)
+  const discountPercent = hasDiscount
+    ? Math.round(((Number(oldPrice) - Number(newPrice)) / Number(oldPrice)) * 100)
+    : 0
 
   return (
-    <div className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100 flex flex-col h-full">
-      {/* --- Product Image Container --- */}
-      <div className="relative aspect-[3/4] overflow-hidden bg-gray-50">
-        {/* instead ID using SLUG is good for SEO */}
-        <Link to={`/product/${props.slug}`}>
+    <article className="group min-w-0">
+      <Link
+        to={`/product/${slug}`}
+        className="relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        aria-label={`View ${title}`}
+      >
           <SafeImage
-            src={imageUrl}
-            alt={props.title}
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+            src={image}
+            alt={title}
+            loading="lazy"
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
           />
-        </Link>
-
-        {/* --- Hover Overlay Actions --- */}
-        <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3 pointer-events-none">
-          <Link
-            to={`/product/${props.slug}`}
-            className="p-3 bg-white rounded-full shadow-lg hover:bg-red-500 hover:text-white transition-all transform translate-y-10 group-hover:translate-y-0 duration-500 delay-150 pointer-events-auto"
-          >
-            <Eye size={20} />
-          </Link>
-        </div>
-
-        {/* --- Discount Badge --- */}
-        {props.oldPrice > props.newPrice && (
-          <div className="absolute top-3 left-3 bg-[#ff4433] text-white text-[10px] md:text-xs font-bold px-2 py-1 rounded-md shadow-sm">
-            {Math.round(
-              ((props.oldPrice - props.newPrice) / props.oldPrice) * 100,
-            )}
-            % OFF
-          </div>
+        {hasDiscount && (
+          <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#FF4433] shadow-sm">
+            {discountPercent}% OFF
+          </span>
         )}
-      </div>
-
-      {/* --- Product Details --- */}
-      <div className="p-4 md:p-5 flex flex-col flex-grow gap-2">
-        <Link to={`/product/${props.slug}`}>
-          <h3 className="text-gray-800 font-semibold text-sm md:text-base line-clamp-1 hover:text-[#ff4433] transition-colors capitalize">
-            {props.title}
-          </h3>
+        <span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-sm transition group-hover:text-blue-600">
+          <ArrowRight size={17} />
+        </span>
+      </Link>
+      <div className="pt-3">
+        {category && (
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">
+            {category}
+          </p>
+        )}
+        <Link
+          to={`/product/${slug}`}
+          className="mt-1 line-clamp-2 min-h-10 text-left text-sm font-semibold leading-5 text-gray-900 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:text-base"
+        >
+          {title}
         </Link>
-
-        <div className="flex items-center justify-between mt-auto pt-2">
-          <div className="flex flex-col">
-            <span className="text-lg md:text-xl font-bold text-gray-900">
-              {formatCurrency(props.newPrice, settings)}
+        <div className="mt-2 flex min-h-6 items-center gap-2">
+          <span className="text-sm font-bold text-gray-900">
+            {formatCurrency(newPrice, settings)}
+          </span>
+          {hasDiscount && (
+            <span className="text-xs font-normal text-gray-400 line-through">
+              {formatCurrency(oldPrice, settings)}
             </span>
-            {props.oldPrice > props.newPrice && (
-              <span className="text-xs text-[#ff4433] line-through">
-                {formatCurrency(props.oldPrice, settings)}
-              </span>
-            )}
-          </div>
-
-          {/* Static Rating with Lucide Star */}
-          <div className="flex items-center text-yellow-400">
-            <Star size={14} fill="currentColor" />
-            <span className="text-gray-500 text-xs ml-1 font-medium">4.5</span>
-          </div>
+          )}
         </div>
       </div>
-    </div>
+    </article>
   )
 }
 
