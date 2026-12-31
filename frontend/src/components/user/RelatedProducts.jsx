@@ -1,9 +1,8 @@
-import React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import Item from '../user/Item'
 import { useGetRelatedProducts } from '../../hooks/useProductQueries'
+import { ProductGridSkeleton } from '../shared/Skeletons'
 
 const RelatedProducts = ({ categoryId, currentProductId }) => {
   const limit = 12
@@ -15,26 +14,28 @@ const RelatedProducts = ({ categoryId, currentProductId }) => {
     isError,
   } = useGetRelatedProducts(categoryId, currentProductId, limit)
 
-  const categorySlug = relatedProducts?.[0]?.category_slug || []
+  const categorySlug = relatedProducts?.[0]?.category_slug
   const handleSeeMore = () => {
     if (categorySlug) {
-      navigate(`/shop?category=${categorySlug}`)
+      navigate(`/shop?category=${encodeURIComponent(categorySlug)}`)
     } else {
-      navigate('/shop') // backup if api fail.
+      navigate('/shop')
     }
   }
 
   if (isLoading) {
     return (
-      <div className="w-full py-20 flex flex-col items-center justify-center gap-4">
-        <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
-      </div>
+      <section className="w-full border-t border-gray-100 px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <ProductGridSkeleton count={4} />
+        </div>
+      </section>
     )
   }
 
   if (isError) {
     return (
-      <div className="w-full py-20 text-center">
+      <div className="w-full border-t border-gray-100 py-12 text-center">
         <p className="text-red-500 font-medium">
           Failed to load related products.
         </p>
@@ -45,21 +46,18 @@ const RelatedProducts = ({ categoryId, currentProductId }) => {
   if (!relatedProducts || relatedProducts.length === 0) return null
 
   return (
-    <section className="w-full px-6 md:px-16 lg:px-24 py-20 bg-white border-t border-gray-100">
-      <div className="max-w-7xl mx-auto flex flex-col items-center gap-12">
-        {/* --- Section Header --- */}
-        <div className="flex flex-col items-center gap-3">
-          <h1 className="text-3xl md:text-5xl font-extrabold text-gray-900 uppercase tracking-tight text-center">
+    <section className="w-full border-t border-gray-100 bg-white px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 sm:gap-10">
+        <div className="flex flex-col items-start gap-2">
+          <h2 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
             Related Products
-          </h1>
-          <div className="w-20 md:w-32 h-1.5 bg-[#ff4433] rounded-full"></div>
-          <p className="text-gray-400 text-sm md:text-base mt-2 font-medium italic">
+          </h2>
+          <p className="text-sm text-gray-500">
             You might also like these collections
           </p>
         </div>
 
-        {/* --- Products Grid --- */}
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 md:gap-10">
+        <div className="grid w-full grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
           {relatedProducts?.map((product, index) => {
             let currentPrice =
               Number(product.base_price) +
@@ -71,7 +69,7 @@ const RelatedProducts = ({ categoryId, currentProductId }) => {
             return (
               <div
                 key={product.id}
-                className="animate-in fade-in slide-in-from-bottom-8 duration-500 ease-out fill-mode-forwards"
+                className="min-w-0 animate-in fade-in duration-500"
                 style={{ animationDelay: `${index * 50}ms` }}
               >
                 <Item
@@ -91,10 +89,10 @@ const RelatedProducts = ({ categoryId, currentProductId }) => {
         </div>
 
         {/* --- Action Button --- */}
-        <div className="mt-4">
+        <div>
           <button
             onClick={handleSeeMore}
-            className="text-[#ff4433] font-bold border-b-2 border-[#ff4433] pb-1 hover:text-red-700 hover:border-red-700 transition-all cursor-pointer"
+            className="min-h-11 font-semibold text-blue-600 underline underline-offset-4 transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
             See More Suggestions
           </button>

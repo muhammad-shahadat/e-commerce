@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 
 const DescriptionBox = ({ description }) => {
   const [activeTab, setActiveTab] = useState('description')
@@ -6,46 +6,62 @@ const DescriptionBox = ({ description }) => {
   return (
     <section
       id="full-description"
-      className="w-full px-6 md:px-16 lg:px-24 py-12 bg-white scroll-mt-24"
+      className="w-full scroll-mt-24 bg-white px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
     >
       <div className="max-w-7xl mx-auto">
-        {/* --- Tab Navigation --- */}
-        <div className="flex items-center">
+        <div role="tablist" aria-label="Product information" className="flex items-center">
           <button
+            type="button"
+            role="tab"
+            id="product-description-tab"
+            aria-selected={activeTab === 'description'}
+            aria-controls="product-information-panel"
             onClick={() => setActiveTab('description')}
-            className={`px-8 py-4 text-sm md:text-base font-bold transition-all duration-300 border cursor-pointer ${
+            className={`min-h-11 rounded-t-xl border px-5 text-sm font-semibold transition sm:px-7 ${
               activeTab === 'description'
-                ? 'bg-white border-gray-200 border-b-white -mb-[1px] text-gray-900'
-                : 'bg-gray-50 border-transparent text-gray-400 hover:text-gray-600'
-            } rounded-t-lg`}
+                ? 'z-10 -mb-px border-gray-200 border-b-white bg-white text-gray-900'
+                : 'border-transparent bg-gray-50 text-gray-500 hover:text-gray-900'
+            }`}
           >
             Description
           </button>
           <button
+            type="button"
+            role="tab"
+            id="product-reviews-tab"
+            aria-selected={activeTab === 'reviews'}
+            aria-controls="product-information-panel"
             onClick={() => setActiveTab('reviews')}
-            className={`px-8 py-4 text-sm md:text-base font-bold transition-all duration-300 border cursor-pointer ${
+            className={`min-h-11 rounded-t-xl border px-5 text-sm font-semibold transition sm:px-7 ${
               activeTab === 'reviews'
-                ? 'bg-white border-gray-200 border-b-white -mb-[1px] text-gray-900'
-                : 'bg-gray-50 border-transparent text-gray-400 hover:text-gray-600'
-            } rounded-t-lg`}
+                ? 'z-10 -mb-px border-gray-200 border-b-white bg-white text-gray-900'
+                : 'border-transparent bg-gray-50 text-gray-500 hover:text-gray-900'
+            }`}
           >
             Reviews (0)
           </button>
         </div>
 
-        {/* --- Content Box --- */}
-        <div className="border border-gray-200 p-8 md:p-12 rounded-b-2xl rounded-tr-2xl shadow-sm min-h-[250px]">
+        <div
+          id="product-information-panel"
+          role="tabpanel"
+          aria-labelledby={
+            activeTab === 'description'
+              ? 'product-description-tab'
+              : 'product-reviews-tab'
+          }
+          className="min-h-48 rounded-b-2xl rounded-tr-2xl border border-gray-200 p-5 shadow-sm sm:p-8 lg:p-10"
+        >
           {activeTab === 'description' ? (
-            <div className="flex flex-col gap-6 animate-in fade-in duration-500">
-              {/* ডাটাবেজ থেকে আসা রিয়েল ডেসক্রিপশন */}
-              <p className="text-gray-600 leading-relaxed text-sm md:text-lg text-justify whitespace-pre-line">
+            <div className="animate-in fade-in">
+              <p className="whitespace-pre-line text-sm leading-7 text-gray-600 sm:text-base">
                 {description ||
                   'No detailed description available for this product.'}
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-6 animate-in fade-in duration-500">
-              <p className="text-gray-500 italic">
+            <div className="animate-in fade-in">
+              <p className="text-sm text-gray-500">
                 Reviews coming soon! Our customers have not rated this product
                 yet.
               </p>

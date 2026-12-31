@@ -1,4 +1,3 @@
-import React from 'react'
 import { ChevronRight, Home } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -7,13 +6,12 @@ const Breadcrumbs = ({ categoryTree, title }) => {
 
   return (
     // প্যারেন্ট nav থেকে অতিরিক্ত প্যাডিং সরানো হয়েছে এবং max-w-full লক করা হয়েছে
-    <nav className="w-full max-w-full bg-white border-b border-gray-50">
-      {/* px-4 দিয়ে মোবাইল স্ক্রিনের ভেতর রাখা হয়েছে এবং overflow-x-auto নিখুঁতভাবে এই ডিভে হ্যান্ডেল করা হয়েছে */}
-      <div className="max-w-7xl mx-auto px-4 md:px-16 lg:px-24 py-5 flex items-center gap-2 md:gap-3 text-sm md:text-base font-medium text-gray-500 overflow-x-auto whitespace-nowrap scrollbar-none select-none">
+    <nav aria-label="Breadcrumb" className="w-full max-w-full border-b border-gray-100 bg-white">
+      <div className="mx-auto flex max-w-7xl select-none items-center gap-2 overflow-x-auto whitespace-nowrap px-4 py-4 text-sm font-medium text-gray-500 sm:px-6 lg:px-8">
         {/* Home Link */}
         <Link
           to="/"
-          className="flex items-center gap-1 hover:text-red-500 transition-colors shrink-0"
+          className="flex min-h-11 shrink-0 items-center gap-1 transition-colors hover:text-blue-600"
         >
           <Home size={16} className="mb-0.5" />
           <span>Home</span>
@@ -24,7 +22,7 @@ const Breadcrumbs = ({ categoryTree, title }) => {
         {/* Shop Link */}
         <Link
           to="/shop"
-          className="hover:text-red-500 transition-colors shrink-0"
+          className="flex min-h-11 shrink-0 items-center transition-colors hover:text-blue-600"
         >
           Shop
         </Link>
@@ -34,7 +32,7 @@ const Breadcrumbs = ({ categoryTree, title }) => {
             <ChevronRight size={16} className="text-gray-400 shrink-0" />
             <Link
               to={`/${cat.slug}`}
-              className="capitalize hover:text-red-500 transition-colors shrink-0"
+              className="flex min-h-11 shrink-0 items-center capitalize transition-colors hover:text-blue-600"
             >
               {cat.name}
             </Link>
@@ -45,7 +43,7 @@ const Breadcrumbs = ({ categoryTree, title }) => {
 
         {/* Current Product Title */}
         {/* max-w-[150px] বা sm:max-w-[300px] দিয়ে দেওয়া হয়েছে যেন মোবাইল স্ক্রিনে অনেক বড় টাইটেল থাকলে ওটা ডট ডট (...) হয়ে যায় */}
-        <span className="text-gray-900 font-bold truncate capitalize max-w-[150px] sm:max-w-[300px] md:max-w-md shrink-0">
+        <span className="max-w-[150px] shrink-0 truncate font-semibold capitalize text-gray-900 sm:max-w-[300px] md:max-w-md">
           {title}
         </span>
       </div>
