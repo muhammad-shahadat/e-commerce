@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   LayoutDashboard,
   Package,
@@ -12,9 +11,12 @@ import {
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
-const Sidebar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false)
-
+const Sidebar = ({
+  isMobileMenuOpen,
+  setIsMobileMenuOpen,
+  isCollapsed,
+  setIsCollapsed,
+}) => {
   const items = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/admin', end: true },
     { icon: ShoppingCart, label: 'Orders', path: '/admin/orders' },
@@ -37,8 +39,8 @@ const Sidebar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
       <aside
         id="admin-sidebar"
         aria-label="Admin navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r border-gray-100 bg-white shadow-sm transition-all duration-200 md:sticky md:top-0 md:z-20 md:translate-x-0 md:shadow-none ${
-          isMobileMenuOpen ? 'w-64 translate-x-0' : '-translate-x-full md:w-64'
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 flex-col border-r border-gray-100 bg-white shadow-sm transition-all duration-200 md:z-20 md:translate-x-0 md:shadow-none ${
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         } ${isCollapsed ? 'md:w-[76px]' : 'md:w-64'}`}
       >
         <div className={`flex h-16 shrink-0 items-center border-b border-gray-100 px-4 ${isCollapsed ? 'md:justify-center' : 'justify-between'}`}>
@@ -54,18 +56,7 @@ const Sidebar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
             <span>Shopper<span className="text-blue-600">.</span></span>
           </NavLink>
 
-          {isCollapsed && (
-            <NavLink
-              to="/admin"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="hidden h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white md:flex"
-              aria-label="Shopper admin dashboard"
-            >
-              <ShoppingBag size={19} />
-            </NavLink>
-          )}
-
-          <div className={`flex items-center gap-1 ${isCollapsed ? 'md:hidden' : ''}`}>
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setIsCollapsed((collapsed) => !collapsed)}
