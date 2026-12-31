@@ -549,13 +549,22 @@ export const handleTrackOrder = async (req, res, next) => {
       if (!orderNumber || !phone) {
         throw createHttpError(400, 'Tracking token or order number and phone are required')
       }
+      const normalizedOrderNumber = orderNumber.toUpperCase().startsWith('ORD-')
+        ? orderNumber.toUpperCase()
+        : `ORD-${orderNumber.toUpperCase()}`
+      const normalizedPhone = phone.replace(/\D/g, '').replace(/^88/, '')
       orderResult = await pool.query(
         `SELECT id, order_number, status, payment_method, subtotal, total,
                 shipping_charge, shipping_city, courier_name,
                 courier_tracking_id, created_at, updated_at
          FROM orders
-         WHERE order_number = $1 AND customer_phone = $2`,
-        [orderNumber, phone],
+         WHERE UPPER(order_number) = $1
+           AND REGEXP_REPLACE(
+                 REGEXP_REPLACE(customer_phone, '[^0-9]', '', 'g'),
+                 '^88',
+                 ''
+               ) = $2`,
+        [normalizedOrderNumber, normalizedPhone],
       )
     }
 

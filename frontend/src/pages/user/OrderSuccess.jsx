@@ -13,21 +13,22 @@ const OrderSuccess = () => {
   const trackingToken = searchParams.get('token') || ''
   const trackedOrderQuery = useGetTrackedOrder(trackingToken, !orderData?.order)
   const { data: settings } = useGetSettings()
-  const [copied, setCopied] = useState(false)
+  const [copiedField, setCopiedField] = useState('')
 
   const order = orderData?.order || trackedOrderQuery.data?.order
   const items = orderData?.items || trackedOrderQuery.data?.items || []
   const token = order?.tracking_token || trackingToken
+  const orderNumber = order?.order_number || order?.id || ''
 
-  const copyTrackingToken = async () => {
-    if (!token || !navigator.clipboard) return
+  const copyField = async (field, value) => {
+    if (!value || !navigator.clipboard) return
 
     try {
-      await navigator.clipboard.writeText(token)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(value)
+      setCopiedField(field)
+      window.setTimeout(() => setCopiedField(''), 2000)
     } catch {
-      setCopied(false)
+      setCopiedField('')
     }
   }
 
@@ -85,9 +86,36 @@ const OrderSuccess = () => {
             We’ve received your order. Pay the confirmed amount in cash when it
             arrives.
           </p>
-          <p className="mt-5 inline-flex min-h-10 items-center rounded-full bg-gray-50 px-4 text-sm font-semibold text-gray-800">
-            Order #{order.order_number || order.id}
-          </p>
+        </section>
+
+        <section className="mb-6 grid gap-3 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:grid-cols-2 sm:p-6">
+          {[
+            { field: 'order-number', label: 'Order number', value: orderNumber },
+            { field: 'tracking-token', label: 'Tracking token', value: token },
+          ].map(({ field, label, value }) => (
+            <div
+              key={field}
+              className="min-w-0 rounded-xl border border-gray-100 bg-gray-50 p-4"
+            >
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">
+                {label}
+              </p>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <p className="min-w-0 break-all font-mono text-sm font-semibold text-gray-900">
+                  {value || 'Unavailable'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => copyField(field, value)}
+                  disabled={!value}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 transition hover:border-blue-600 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  <Copy size={16} aria-hidden="true" />
+                  {copiedField === field ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            </div>
+          ))}
         </section>
 
         <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
@@ -169,29 +197,6 @@ const OrderSuccess = () => {
               Payment method: Cash on Delivery
             </p>
           </div>
-
-          {token && (
-            <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-gray-900">
-                    Keep your tracking token
-                  </p>
-                  <p className="mt-1 break-all font-mono text-xs text-gray-600">
-                    {token}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={copyTrackingToken}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition hover:border-blue-600 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                >
-                  <Copy size={16} aria-hidden="true" />
-                  {copied ? 'Copied' : 'Copy token'}
-                </button>
-              </div>
-            </div>
-          )}
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             {token && (

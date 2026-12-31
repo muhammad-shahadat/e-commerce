@@ -34,7 +34,7 @@ const suffix = randomUUID().replace(/-/g, '').slice(0, 12)
 const testPassword = 'Batch6-Test-Password!'
 const testEmail = `batch6-${suffix}@example.test`
 const testUsername = `batch6-${suffix}`
-const testPhone = `b6-${suffix}`
+const testPhone = '+8801811293727'
 let adminCookie
 let categoryId
 let productId
@@ -219,5 +219,21 @@ describe('Batch 6 dashboard threshold ecommerce_test integration', () => {
     expect(tracking.body.payload.order.order_number).toBe(orderNumber)
     expect(tracking.body.payload.order.status).toBe('cancelled')
     expect(tracking.body.payload.order).not.toHaveProperty('admin_note')
+
+    const orderLookup = await request(app).get(
+      `/api/v1/orders/track?orderNumber=${encodeURIComponent(
+        orderNumber.replace(/^ORD-/i, '').toLowerCase(),
+      )}&phone=01811293727`,
+    )
+    expect(orderLookup.status).toBe(200)
+    expect(orderLookup.body.payload.order.order_number).toBe(orderNumber)
+
+    const prefixedLookup = await request(app).get(
+      `/api/v1/orders/track?orderNumber=${encodeURIComponent(
+        orderNumber.toLowerCase(),
+      )}&phone=%2B8801811293727`,
+    )
+    expect(prefixedLookup.status).toBe(200)
+    expect(prefixedLookup.body.payload.order.order_number).toBe(orderNumber)
   })
 })

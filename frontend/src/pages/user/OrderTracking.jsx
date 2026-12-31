@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useGetTrackedOrder, useTrackOrder } from '../../hooks/useOrderQueries'
 import { useGetSettings } from '../../hooks/useSettingsQueries'
 import { formatCurrency } from '../../utils/formatCurrency'
+import { isOrderTrackingLoading } from '../../utils/isOrderTrackingLoading'
 
 const fieldClassName =
   'min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
@@ -25,6 +26,11 @@ const OrderTracking = () => {
   const queryError = initialToken ? tokenQuery.error : null
   const error =
     trackMutation.error || (trackMutation.data ? null : queryError)
+  const errorMessage =
+    error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT'
+      ? 'This lookup timed out. Please check your connection and try again.'
+      : error?.apiMessage ||
+        'We could not find that order. Check the details and try again.'
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -52,7 +58,7 @@ const OrderTracking = () => {
     )
   }
 
-  const isLoading = trackMutation.isPending || tokenQuery.isPending
+  const isLoading = isOrderTrackingLoading(trackMutation, tokenQuery)
 
   return (
     <div className="min-h-[65vh] bg-gray-50/70 px-4 py-9 sm:py-14">
@@ -125,9 +131,7 @@ const OrderTracking = () => {
 
             {(formError || error) && (
               <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                {formError ||
-                  error?.apiMessage ||
-                  'We could not find that order. Check the details and try again.'}
+                {formError || errorMessage}
               </p>
             )}
 

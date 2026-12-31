@@ -34,6 +34,7 @@ export const useTrackOrder = () =>
         : { orderNumber, phone }
       const res = await api.get('/api/v1/orders/track', {
         params,
+        timeout: 10000,
       })
       return getApiPayload(res)
     },
@@ -45,6 +46,7 @@ export const useGetTrackedOrder = (trackingToken, enabled = true) =>
     queryFn: async () => {
       const res = await api.get('/api/v1/orders/track', {
         params: { token: trackingToken },
+        timeout: 10000,
       })
       return getApiPayload(res)
     },
