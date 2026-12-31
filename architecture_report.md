@@ -105,7 +105,6 @@ Defined in [App.jsx](file:///c:/Users/Shahadat%20Hossain/Desktop/old_E-commerce/
 | `AdminLayout` | `/admin/products/add` | `pages/admin/AddProduct.jsx` | Multi-section product creation with uploads |
 | `AdminLayout` | `/admin/products/edit` | `pages/admin/ProductEditPage.jsx` | Tabbed/sectioned edit (info, images, variants, stock) |
 | `AdminLayout` | `/admin/create-category` | `pages/admin/CreateCategory.jsx` | Category & subcategory creation |
-| `AdminLayout` | `/admin/refactor` | `pages/admin/RefactorPage.jsx` | Scratch/refactoring page |
 
 ### State Management Split
 - **Server State (TanStack Query):** 7 hook modules under `frontend/src/hooks/` manage caching, `placeholderData`, and targeted query invalidation (`products`, `product`, `related-products`, `categories`, `orders`, `order`, `dashboard-stats`, `dashboard-charts`, `dashboard-low-stock`).

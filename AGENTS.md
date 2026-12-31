@@ -16,11 +16,13 @@
 - `API_PLAN.md` — `/api/v1` endpoints, roles, FRs, DB tables, mod sizes & Batch 1–6 build order
 - `architecture_report.md` — legacy system overview
 - `SECURITY_AUDIT_REPORT.md` — security findings & severities
+- `DESIGN.md` — UI design rules
+- `FRONTEND_PLAN.md` — frontend batches and build order
 
 ## 3. Shared Conventions
 - **API Versioning:** Prefix all API endpoints with `/api/v1/...`, **except** `/health` and `/ready` (unversioned).
 - **Testing & Postman Workflow:** After implementing a batch (when requested), write automated test files, run them to verify fixes, and keep/update an importable `*.postman_collection.json` file with base URL variables (`{{baseUrl}}`) for manual API checks.
-- Put test files in backend/tests/ and the Postman collection in backend/postman/.
+- Put test files in `backend/tests/` and the Postman collection in `backend/postman/`.
 
 ## 4. Database Safety (read before running any code or test)
 - **Local only for now:** agents work against local PostgreSQL (managed with pgAdmin). Tests use the database `ecommerce_test`.
@@ -70,6 +72,7 @@
 
 ### Conventions
 - **State:** Put all API calls in `frontend/src/hooks/` using TanStack Query and the shared Axios client `frontend/src/api/api.js`. Keep Zustand strictly for client-only state (`useCartStore`, `useUIStore`, `useProductStore`).
+- Follow `DESIGN.md` for all UI and `FRONTEND_PLAN.md` for the build order.
 
 ### Testing
 - Frontend tests mock API calls. They never call a live backend or database.

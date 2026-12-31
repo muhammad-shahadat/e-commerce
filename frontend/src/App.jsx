@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import axios from 'axios'
 
@@ -20,17 +20,19 @@ import OrderSuccess from './pages/user/OrderSuccess'
 import Shop from './pages/user/Shop'
 import ProductList from './pages/admin/ProductList'
 import ProductEditPage from './pages/admin/ProductEditPage'
-
-{
-    /** refactor page. only code refactor purpuse */
-}
-import RefactorPage from './pages/admin/RefactorPage'
+import UiDemo from './pages/shared/UiDemo'
 
 function App() {
     // 👈 UI Store থেকে সার্ভার লোডিং স্টেট এবং সেট করার ফাংশন নিয়ে আসলাম
     const { isServerLoading, setServerLoading } = useUIStore()
+    const { pathname } = useLocation()
 
     useEffect(() => {
+        if (pathname === '/ui-demo') {
+            setServerLoading(false)
+            return
+        }
+
         const wakeupServer = async () => {
             try {
                 // 💡 আপনার ব্যাকএন্ডের হেলথ চেক রুট বা মেইন রুট (Render-এর URL)
@@ -50,7 +52,7 @@ function App() {
         }
 
         wakeupServer()
-    }, [setServerLoading])
+    }, [pathname, setServerLoading])
 
     // 💡 যতক্ষণ সার্ভার ব্যাকএন্ড থেকে রেসপন্স না দিচ্ছে, ততক্ষণ এই স্ক্রিন ফুল লক থাকবে
     if (isServerLoading) {
@@ -64,6 +66,8 @@ function App() {
             <ScrollToTop />
 
             <Routes>
+                <Route path="/ui-demo" element={<UiDemo />} />
+
                 {/* ─── CUSTOMER ROUTES ────────────────────────────────────── */}
                 <Route element={<UserLayout />}>
                     <Route path="/" element={<Home />} />
@@ -87,9 +91,6 @@ function App() {
                         path="create-category"
                         element={<CreateCategory />}
                     />
-
-                    {/** refactor route only code refactor purpuse */}
-                    <Route path="refactor" element={<RefactorPage />} />
                 </Route>
             </Routes>
         </>
