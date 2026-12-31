@@ -6,10 +6,14 @@ import { useNavigate } from 'react-router-dom'
 import useCartStore from '../../stores/useCartStore' // আপনার পাথ অনুযায়ী দিন
 import { usePlaceOrder } from '../../hooks/useOrderMutations'
 import OrderModal from './OrderModal'
+import { useGetSettings } from '../../hooks/useSettingsQueries'
+import { formatCurrency } from '../../utils/formatCurrency'
+import SafeImage from '../shared/SafeImage'
 
 const ProductDisplay = ({ productData }) => {
   const navigate = useNavigate()
   const { product, images, variants } = productData
+  const { data: settings } = useGetSettings()
 
   // Zustand স্টোর থেকে addToCart নিয়ে আসা
   const { addToCart } = useCartStore()
@@ -63,23 +67,13 @@ const ProductDisplay = ({ productData }) => {
     addToCart(cartItem)
   }
 
-  //   for direct single product buying without cart
-  const shippingFee = 0 // later you can dynamic it.
-  const finalTotal = Number(newPrice) + shippingFee
-
   const handlePlaceOrder = async (formData) => {
     const orderPayload = {
       ...formData,
-
-      total: finalTotal, // DB কলাম: total
-      shipping_charge: shippingFee, // DB কলাম: shipping_charge
-
-      // প্রোডাক্টের লিস্ট (যা পরে order_items টেবিলে লুপ চালিয়ে ঢুকবে)
       items: [
         {
           product_id: product.id,
           product_variant_id: selectedVariant?.product_variant_id,
-          price: Number(newPrice),
           quantity: 1,
         },
       ],
@@ -103,7 +97,7 @@ const ProductDisplay = ({ productData }) => {
         <div className="flex flex-col-reverse md:flex-row gap-4 flex-1">
           <div className="flex md:flex-col gap-3 overflow-x-auto md:overflow-y-visible scrollbar-hide">
             {images.map((img, i) => (
-              <img
+              <SafeImage
                 key={i}
                 src={img.image_url}
                 alt=""
@@ -117,7 +111,7 @@ const ProductDisplay = ({ productData }) => {
             ))}
           </div>
           <div className="flex-1 overflow-hidden rounded-3xl bg-gray-50 shadow-inner">
-            <img
+            <SafeImage
               src={displayImage}
               alt={product.title}
               className="w-full h-[450px] md:h-[600px] object-cover hover:scale-105 transition-transform duration-700 cursor-zoom-in"
@@ -150,11 +144,11 @@ const ProductDisplay = ({ productData }) => {
 
           <div className="flex items-baseline gap-4">
             <span className="text-3xl font-black text-gray-600">
-              ${newPrice}
+              {formatCurrency(newPrice, settings)}
             </span>
             {oldPrice > newPrice && (
               <span className="text-xl text-red-700 line-through">
-                ${oldPrice}
+                {formatCurrency(oldPrice, settings)}
               </span>
             )}
           </div>
@@ -239,7 +233,6 @@ const ProductDisplay = ({ productData }) => {
       <OrderModal
         isOpenModal={showOrderModal}
         handleCloseModal={() => setShowOrderModal(false)}
-        finalTotal={finalTotal}
         handlePlaceOrder={handlePlaceOrder}
         isPending={isPending}
       />

@@ -1,8 +1,13 @@
 import { ShoppingBag, Mail, MapPin, Phone } from 'lucide-react'
 import { FaInstagram, FaFacebookF, FaXTwitter } from 'react-icons/fa6'
+import { useGetSettings } from '../../hooks/useSettingsQueries'
 
 const Footer = () => {
   const currentYear = new Date().getFullYear()
+  const { data: settings } = useGetSettings()
+  const storeName = settings?.store_name || 'Shopper'
+  const contactEmail = settings?.contact_email || 'support@shopper.com'
+  const contactPhone = settings?.contact_phone || '+880 1234 567890'
 
   return (
     <footer className="w-full bg-white pt-12 md:pt-16 pb-8 border-t border-gray-100 overflow-hidden">
@@ -14,7 +19,7 @@ const Footer = () => {
             <div className="flex items-center gap-3 justify-center md:justify-start">
               <ShoppingBag className="text-indigo-600" size={30} />
               <span className="text-xl md:text-2xl font-black tracking-tighter text-gray-800 uppercase">
-                Shopper
+                {storeName}
               </span>
             </div>
             <p className="text-gray-500 text-sm md:text-base text-center md:text-left leading-relaxed">
@@ -78,12 +83,12 @@ const Footer = () => {
                 </li>
                 <li className="flex items-center gap-2 max-w-full">
                   <Phone size={16} className="shrink-0 text-gray-400" />
-                  <span>+880 1234 567890</span>
+                  <span>{contactPhone}</span>
                 </li>
                 <li className="flex items-center gap-2 max-w-full">
                   <Mail size={16} className="shrink-0 text-gray-400" />
                   <span className="truncate sm:text-wrap">
-                    support@shopper.com
+                    {contactEmail}
                   </span>
                 </li>
               </ul>
@@ -95,7 +100,7 @@ const Footer = () => {
         <div className="pt-6 border-t border-gray-100 flex flex-col-reverse md:flex-row justify-between items-center gap-4">
           <p className="text-gray-400 text-xs md:text-sm text-center">
             Copyright © {currentYear} -{' '}
-            <span className="text-indigo-600 font-semibold">SHOPPER</span>. All
+            <span className="text-indigo-600 font-semibold">{storeName.toUpperCase()}</span>. All
             Rights Reserved.
           </p>
           <div className="flex gap-4 md:gap-8 text-xs md:text-sm text-gray-400">

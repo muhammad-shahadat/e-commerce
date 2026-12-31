@@ -1,11 +1,13 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { Eye, Star } from 'lucide-react'
+import { useGetSettings } from '../../hooks/useSettingsQueries'
+import { formatCurrency } from '../../utils/formatCurrency'
+import SafeImage from '../shared/SafeImage'
 
 const Item = (props) => {
-  // Backend returns main_image, but we need to handle potential nulls
-  const imageUrl =
-    props.image || 'https://via.placeholder.com/300x400?text=No+Image'
+  const { data: settings } = useGetSettings()
+  const imageUrl = props.image
 
   return (
     <div className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100 flex flex-col h-full">
@@ -13,7 +15,7 @@ const Item = (props) => {
       <div className="relative aspect-[3/4] overflow-hidden bg-gray-50">
         {/* instead ID using SLUG is good for SEO */}
         <Link to={`/product/${props.slug}`}>
-          <img
+          <SafeImage
             src={imageUrl}
             alt={props.title}
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
@@ -52,11 +54,11 @@ const Item = (props) => {
         <div className="flex items-center justify-between mt-auto pt-2">
           <div className="flex flex-col">
             <span className="text-lg md:text-xl font-bold text-gray-900">
-              ${props.newPrice}
+              {formatCurrency(props.newPrice, settings)}
             </span>
             {props.oldPrice > props.newPrice && (
               <span className="text-xs text-[#ff4433] line-through">
-                ${props.oldPrice}
+                {formatCurrency(props.oldPrice, settings)}
               </span>
             )}
           </div>

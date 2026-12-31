@@ -1,8 +1,11 @@
 import { useLocation, Link } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react' // আইকন ইমপোর্ট করলাম
+import { useGetSettings } from '../../hooks/useSettingsQueries'
+import { formatCurrency } from '../../utils/formatCurrency'
 
 const OrderSuccess = () => {
   const location = useLocation()
+  const { data: settings } = useGetSettings()
 
   // ব্যাকএন্ড থেকে আসা payload অবজেক্টটা এখানে 'orderData' হিসেবে রিসিভ হচ্ছে
   const orderData = location.state?.orderData
@@ -50,7 +53,9 @@ const OrderSuccess = () => {
             <p className="text-gray-600 uppercase tracking-widest text-[10px] font-bold">
               Order ID
             </p>
-            <p className="font-bold text-gray-700">#{order.id}</p>
+            <p className="font-bold text-gray-700">
+              {order.order_number ? `#${order.order_number}` : `#${order.id}`}
+            </p>
           </div>
           <div>
             <p className="text-gray-600 uppercase tracking-widest text-[10px] font-bold">
@@ -99,13 +104,13 @@ const OrderSuccess = () => {
                 </div>
                 <div className="flex flex-col">
                   <p className="font-black text-gray-700">
-                    Price: ${item.price}
+                    Price: {formatCurrency(item.price, settings)}
                   </p>
                   <p className="font-black text-gray-700">
                     Qty: {item.quantity}
                   </p>
                   <p className="font-black text-gray-700">
-                    Subtotal: ${item.subtotal}
+                    Subtotal: {formatCurrency(item.subtotal, settings)}
                   </p>
                 </div>
               </div>
@@ -117,7 +122,7 @@ const OrderSuccess = () => {
         <div className="mt-8 pt-6 border-t border-dashed border-gray-200 flex justify-between items-center">
           <h3 className="text-lg font-bold text-gray-900">Total Paid</h3>
           <p className="text-3xl font-black text-indigo-600">
-            ${Number(order.total).toFixed(2)}
+            {formatCurrency(order.total, settings)}
           </p>
         </div>
       </div>

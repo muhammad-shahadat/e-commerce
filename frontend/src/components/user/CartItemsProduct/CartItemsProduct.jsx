@@ -1,8 +1,12 @@
 import React from 'react'
 import useCartStore from '../../../stores/useCartStore' // আপনার পাথ অনুযায়ী
 import { Trash2, Plus, Minus } from 'lucide-react'
+import { useGetSettings } from '../../../hooks/useSettingsQueries'
+import { formatCurrency } from '../../../utils/formatCurrency'
+import SafeImage from '../../shared/SafeImage'
 
 const CartItemsProduct = ({ product }) => {
+  const { data: settings } = useGetSettings()
   // স্টোর থেকে ফাংশনগুলো নিয়ে আসা (deleteFromCart সহ)
   const { decreaseQuantity, addToCart, removeFromCart } = useCartStore()
 
@@ -13,7 +17,7 @@ const CartItemsProduct = ({ product }) => {
     <div className="w-full">
       {/* --- Desktop View --- */}
       <div className="hidden md:grid grid-cols-[0.5fr_2fr_1fr_1fr_1fr_0.5fr] items-center gap-4 py-6 px-4 hover:bg-gray-50 transition-colors rounded-2xl">
-        <img
+        <SafeImage
           src={image}
           alt={title}
           className="w-20 h-24 object-cover rounded-xl shadow-sm"
@@ -30,7 +34,7 @@ const CartItemsProduct = ({ product }) => {
           )}
         </div>
 
-        <p className="text-gray-600 font-bold">${newPrice.toFixed(2)}</p>
+        <p className="text-gray-600 font-bold">{formatCurrency(newPrice, settings)}</p>
 
         <div className="flex items-center gap-3">
           <button
@@ -51,7 +55,7 @@ const CartItemsProduct = ({ product }) => {
         </div>
 
         <p className="text-indigo-600 font-black text-xl">
-          ${(quantity * newPrice).toFixed(2)}
+          {formatCurrency(quantity * newPrice, settings)}
         </p>
 
         <button
@@ -64,7 +68,7 @@ const CartItemsProduct = ({ product }) => {
 
       {/* --- Mobile View --- */}
       <div className="md:hidden flex gap-4 p-4 bg-white border border-gray-100 rounded-2xl mb-4 relative shadow-sm">
-        <img
+        <SafeImage
           src={image}
           alt={title}
           className="w-24 h-28 object-cover rounded-xl"
@@ -78,7 +82,7 @@ const CartItemsProduct = ({ product }) => {
               <p className="text-xs text-gray-500 mt-0.5">{variantName}</p>
             )}
             <p className="text-gray-500 text-sm font-bold mt-1">
-              ${newPrice.toFixed(2)}
+              {formatCurrency(newPrice, settings)}
             </p>
           </div>
           <div className="flex items-center justify-between">
@@ -92,7 +96,7 @@ const CartItemsProduct = ({ product }) => {
               </button>
             </div>
             <p className="text-indigo-600 font-black">
-              ${(quantity * newPrice).toFixed(2)}
+              {formatCurrency(quantity * newPrice, settings)}
             </p>
           </div>
         </div>

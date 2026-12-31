@@ -1,10 +1,9 @@
 import React, { useState } from 'react'
-import { X, Truck, CreditCard, Loader2, ArrowRight } from 'lucide-react'
+import { X, Truck, Loader2, ArrowRight } from 'lucide-react'
 
 const OrderModal = ({
   isOpenModal,
   handleCloseModal,
-  finalTotal,
   handlePlaceOrder,
   isPending,
 }) => {
@@ -30,7 +29,6 @@ const OrderModal = ({
   const handleSubmit = (e) => {
     e.preventDefault()
     handlePlaceOrder(formData)
-    setFormData(initialFormData) // ফর্ম ডাটা একদম খালি বা রিসেট হয়ে গেল
   }
 
   if (!isOpenModal) return null
@@ -144,7 +142,7 @@ const OrderModal = ({
               <span className="w-6 h-[2px] bg-indigo-600"></span>
               Payment Method
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div>
               <label
                 className={`flex items-center justify-center gap-3 h-16 rounded-2xl border-2 transition-all cursor-pointer ${formData.payment_method === 'COD' ? 'border-indigo-600 bg-indigo-50 text-indigo-600' : 'border-gray-100 bg-white text-gray-500'}`}
               >
@@ -159,12 +157,6 @@ const OrderModal = ({
                 <Truck size={20} />
                 <span className="font-bold">Cash on Delivery</span>
               </label>
-              <label
-                className={`flex items-center justify-center gap-3 h-16 rounded-2xl border-2 transition-all cursor-pointer opacity-50 cursor-not-allowed border-gray-100 bg-white text-gray-500`}
-              >
-                <CreditCard size={20} />
-                <span className="font-bold">Online Payment</span>
-              </label>
             </div>
           </div>
         </form>
@@ -173,11 +165,9 @@ const OrderModal = ({
         <div className="p-8 border-t border-gray-100 bg-gray-50/30 flex flex-col gap-4">
           <div className="flex justify-between items-center">
             <p className="text-gray-500 font-bold uppercase text-xs tracking-widest">
-              Order Total
+              Payment
             </p>
-            <p className="text-3xl font-black text-indigo-600">
-              ${finalTotal.toFixed(2)}
-            </p>
+            <p className="text-sm font-bold text-gray-700">Cash on Delivery (COD)</p>
           </div>
           {/* use form='order-form' [id name] because button is outside of form tag */}
           <button

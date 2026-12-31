@@ -11,6 +11,7 @@ import {
 import useCartStore from '../../stores/useCartStore'
 import useUIStore from '../../stores/useUIStore'
 import useGetCategories from '../../hooks/useCategoryQueries'
+import { useGetSettings } from '../../hooks/useSettingsQueries'
 
 const Header = () => {
   const [searchTerm, setSearchTerm] = useState('')
@@ -21,6 +22,8 @@ const Header = () => {
   const { isMenuOpen, setIsMenuOpen } = useUIStore()
 
   const { data: categories, isLoading, isError } = useGetCategories()
+  const { data: settings } = useGetSettings()
+  const storeName = settings?.store_name || 'Shopper'
 
   // সার্চ হ্যান্ডেল করার ফাংশন
   const handleSearch = (e) => {
@@ -50,7 +53,7 @@ const Header = () => {
             <Link to="/" className="flex items-center gap-1 md:gap-1.5">
               <ShoppingBag className="text-blue-600 w-6 h-6 md:w-7 md:h-7" />
               <span className="uppercase text-base md:text-xl font-black tracking-tighter text-gray-800">
-                Shopper
+                {storeName}
               </span>
             </Link>
           </div>

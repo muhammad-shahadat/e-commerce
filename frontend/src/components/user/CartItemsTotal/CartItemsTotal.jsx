@@ -1,18 +1,18 @@
 import React, { useState } from 'react'
-import { ArrowRight, Ticket, X, Truck, CreditCard, Loader2 } from 'lucide-react'
+import { ArrowRight, Truck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import { usePlaceOrder } from '../../../hooks/useOrderMutations'
 import useCartStore from '../../../stores/useCartStore'
 import OrderModal from '../OrderModal'
+import { useGetSettings } from '../../../hooks/useSettingsQueries'
+import { formatCurrency } from '../../../utils/formatCurrency'
 
 const CartItemsTotal = () => {
   const navigate = useNavigate()
   const { getTotalCartAmount, cartItems, clearCart } = useCartStore()
   const totalAmount = getTotalCartAmount()
-
-  const shippingFee = 0 // later you can dynamic it.
-  const finalTotal = totalAmount + shippingFee
+  const { data: settings } = useGetSettings()
 
   // UI States
   const [showCheckout, setShowCheckout] = useState(false)
@@ -24,15 +24,9 @@ const CartItemsTotal = () => {
   const handlePlaceOrder = async (formData) => {
     const orderPayload = {
       ...formData,
-
-      total: finalTotal, // আপনার DB কলাম: total
-      shipping_charge: shippingFee, // আপনার DB কলাম: shipping_charge
-
-      // প্রোডাক্টের লিস্ট (যা পরে order_items টেবিলে লুপ চালিয়ে ঢুকবে)
       items: cartItems.map((item) => ({
         product_id: item.id,
         product_variant_id: item.variantId || null,
-        price: item.newPrice,
         quantity: item.quantity,
       })),
     }
@@ -60,29 +54,23 @@ const CartItemsTotal = () => {
             <div className="flex justify-between items-center text-gray-600">
               <p className="text-base font-medium">Subtotal</p>
               <p className="font-bold text-gray-900">
-                ${totalAmount.toFixed(2)}
+                {formatCurrency(totalAmount, settings)}
               </p>
             </div>
             <hr className="border-gray-50" />
 
             <div className="flex justify-between items-center text-gray-600">
-              <p className="text-base font-medium">Shipping Fee</p>
-              {shippingFee === 0 ? (
-                <p className="text-green-600 font-bold uppercase text-sm tracking-wide">
-                  Free
-                </p>
-              ) : (
-                <p className="font-bold text-gray-900">
-                  ${shippingFee.toFixed(2)}
-                </p>
-              )}
+              <p className="text-base font-medium">Shipping</p>
+              <p className="text-right text-sm font-semibold text-gray-700">
+                {settings ? 'Calculated at checkout' : 'Loading rates...'}
+              </p>
             </div>
             <hr className="border-gray-100" />
 
             <div className="flex justify-between items-center pt-2">
-              <h3 className="text-xl font-black text-gray-900">Total</h3>
-              <p className="text-3xl font-black text-indigo-600">
-                ${finalTotal.toFixed(2)}
+              <h3 className="text-xl font-black text-gray-900">Subtotal</h3>
+              <p className="text-2xl font-black text-blue-600">
+                {formatCurrency(totalAmount, settings)}
               </p>
             </div>
           </div>
@@ -99,33 +87,37 @@ const CartItemsTotal = () => {
             />
           </button>
 
-          {shippingFee === 0 && totalAmount > 0 && (
-            <div className="bg-green-50 py-2 rounded-lg">
-              <p className="text-center text-xs text-green-700 font-bold animate-pulse uppercase tracking-wider">
-                Free shipping applied to your order!
+          {settings && (
+            <div className="bg-green-50 py-3 px-4 rounded-xl space-y-1">
+              <p className="flex items-center gap-2 text-xs text-green-700 font-bold">
+                <Truck size={14} />
+                Inside Dhaka: {formatCurrency(settings.shipping_inside_dhaka, settings)}
               </p>
+              <p className="text-xs text-green-700 font-bold">
+                Outside Dhaka: {formatCurrency(settings.shipping_outside_dhaka, settings)}
+              </p>
+              {settings.free_shipping_threshold !== null && (
+                <p className="text-xs text-green-700">
+                  Free shipping from {formatCurrency(settings.free_shipping_threshold, settings)}
+                </p>
+              )}
             </div>
           )}
         </div>
 
-        {/* --- Right: Promo Code Card (Keep Previous Design) --- */}
+        {/* --- Right: Payment Card --- */}
         <div className="w-full lg:max-w-md bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
           <div className="flex items-center gap-2 mb-4 text-gray-900">
-            <Ticket size={20} className="text-indigo-600" />
-            <p className="font-bold text-lg">Apply Promo Code</p>
+            <Truck size={20} className="text-blue-600" />
+            <p className="font-bold text-lg">Payment</p>
           </div>
           <p className="text-gray-500 text-sm mb-6 leading-relaxed">
-            Got a discount code? Enter it below to save on your order.
+            This store accepts Cash on Delivery only. The final shipping charge
+            and total are confirmed by the server when the order is placed.
           </p>
-          <div className="relative flex flex-col gap-3">
-            <input
-              type="text"
-              placeholder="Enter code..."
-              className="w-full bg-gray-50 h-14 px-6 rounded-2xl border border-transparent outline-none focus:bg-white focus:border-indigo-500 transition-all text-gray-700 font-bold shadow-inner"
-            />
-            <button className="w-full py-4 bg-gray-100 text-gray-900 text-sm font-black rounded-2xl hover:bg-gray-200 transition-all cursor-pointer active:scale-95 uppercase tracking-widest">
-              Apply Coupon
-            </button>
+          <div className="h-14 px-5 bg-blue-50 border border-blue-100 rounded-xl flex items-center gap-3 text-blue-700 font-bold">
+            <Truck size={20} />
+            Cash on Delivery
           </div>
         </div>
       </div>
@@ -134,7 +126,6 @@ const CartItemsTotal = () => {
       <OrderModal
         isOpenModal={showCheckout}
         handleCloseModal={() => setShowCheckout(false)}
-        finalTotal={finalTotal}
         handlePlaceOrder={handlePlaceOrder}
         isPending={isPending}
       />
