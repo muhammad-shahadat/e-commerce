@@ -6,29 +6,51 @@ const useCartStore = create(
     (set, get) => ({
       cartItems: [],
 
-      // কার্ডে যোগ করা (পুরো অবজেক্ট নিবে)
       addToCart: (item) => {
+        const stockQuantity = Number(item.stockQuantity)
+        if (
+          !Number.isSafeInteger(stockQuantity) ||
+          stockQuantity <= 0 ||
+          !Number.isSafeInteger(Number(item.quantity)) ||
+          Number(item.quantity) <= 0
+        ) {
+          return false
+        }
+
         const cart = get().cartItems
-        // চেক করবে একই আইডি এবং একই ভ্যারিয়েন্ট আইডি আছে কি না
         const existingItem = cart.find(
           (cartItem) =>
             cartItem.id === item.id && cartItem.variantId === item.variantId,
         )
+        const quantityToAdd = existingItem ? 1 : Number(item.quantity)
+        const nextQuantity = (existingItem?.quantity || 0) + quantityToAdd
+
+        if (nextQuantity > stockQuantity) return false
 
         if (existingItem) {
           set({
             cartItems: cart.map((cartItem) =>
               cartItem.id === item.id && cartItem.variantId === item.variantId
-                ? { ...cartItem, quantity: cartItem.quantity + 1 }
+                ? {
+                    ...cartItem,
+                    ...item,
+                    quantity: nextQuantity,
+                    stockQuantity,
+                  }
                 : cartItem,
             ),
           })
         } else {
-          set({ cartItems: [...cart, item] })
+          set({
+            cartItems: [
+              ...cart,
+              { ...item, quantity: quantityToAdd, stockQuantity },
+            ],
+          })
         }
+        return true
       },
 
-      // কার্ড থেকে কমানো বা রিমুভ করা
       decreaseQuantity: (productId, variantId) => {
         const cart = get().cartItems
         set({
@@ -42,32 +64,24 @@ const useCartStore = create(
         })
       },
 
-      // পুরো আইটেম রিমুভ করা (ডিলিট বা ট্র্যাশ বাটন)
       removeFromCart: (productId, variantId) => {
-        const cart = get().cartItems
         set({
-          cartItems: cart.filter(
+          cartItems: get().cartItems.filter(
             (item) => !(item.id === productId && item.variantId === variantId),
           ),
         })
       },
 
-      // --- নতুন ফাংশন: কার্ট পুরো খালি করা ---
-      clearCart: () => {
-        set({ cartItems: [] })
-      },
+      clearCart: () => set({ cartItems: [] }),
 
-      // টোটাল ক্যালকুলেশন
-      getTotalCartAmount: () => {
-        return get().cartItems.reduce(
+      getTotalCartAmount: () =>
+        get().cartItems.reduce(
           (total, item) => total + item.newPrice * item.quantity,
           0,
-        )
-      },
+        ),
 
-      getTotalCartItems: () => {
-        return get().cartItems.reduce((total, item) => total + item.quantity, 0)
-      },
+      getTotalCartItems: () =>
+        get().cartItems.reduce((total, item) => total + item.quantity, 0),
     }),
     { name: 'cart-storage' },
   ),

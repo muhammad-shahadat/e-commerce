@@ -9,6 +9,7 @@ import {
   Truck,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
 
 import useCartStore from '../../stores/useCartStore'
 import { usePlaceOrder } from '../../hooks/useOrderMutations'
@@ -153,18 +154,22 @@ const ProductDisplay = ({ productData }) => {
   const handleAddToCart = () => {
     if (!inStock) return
 
-    addToCart({
+    const added = addToCart({
       id: product.id,
       variantId: selectedVariant.product_variant_id,
       title: product.title,
       image: displayImage?.image_url,
       newPrice,
       quantity: 1,
+      stockQuantity: Number(selectedVariant.stock_quantity),
       variantName: selectedOptions
         .map((option) => option.option_value)
         .join(' / '),
     })
-    setAddedToCart(true)
+    setAddedToCart(added)
+    if (!added) {
+      toast.error('You have reached the available stock for this item.')
+    }
   }
 
   const handlePlaceOrder = (formData) => {

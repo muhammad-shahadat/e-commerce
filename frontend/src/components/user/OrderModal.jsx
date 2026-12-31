@@ -1,5 +1,21 @@
-import React, { useState } from 'react'
-import { X, Truck, Loader2, ArrowRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, LoaderCircle, Truck, X } from 'lucide-react'
+
+const initialFormData = {
+  customer_name: '',
+  customer_email: '',
+  customer_phone: '',
+  shipping_address_line1: '',
+  shipping_address_line2: '',
+  shipping_city: '',
+  shipping_state: '',
+  shipping_postal_code: '',
+  shipping_country: 'Bangladesh',
+  payment_method: 'COD',
+}
+
+const fieldClassName =
+  'min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
 
 const OrderModal = ({
   isOpenModal,
@@ -7,188 +23,234 @@ const OrderModal = ({
   handlePlaceOrder,
   isPending,
 }) => {
-  const initialFormData = {
-    customer_name: '',
-    customer_email: '',
-    customer_phone: '',
-    shipping_address_line1: '',
-    shipping_address_line2: '',
-    shipping_city: '',
-    shipping_state: '',
-    shipping_postal_code: '',
-    shipping_country: 'Bangladesh',
-    payment_method: 'COD',
-  }
-
-  // Guest Form State
   const [formData, setFormData] = useState(initialFormData)
 
-  const handleChange = (e) =>
-    setFormData({ ...formData, [e.target.name]: e.target.value })
+  useEffect(() => {
+    if (!isOpenModal) return undefined
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    handlePlaceOrder(formData)
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !isPending) handleCloseModal()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [handleCloseModal, isOpenModal, isPending])
+
+  const handleChange = (event) => {
+    const { name, value } = event.target
+    setFormData((current) => ({ ...current, [name]: value }))
+  }
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    handlePlaceOrder({ ...formData, payment_method: 'COD' })
   }
 
   if (!isOpenModal) return null
 
   return (
-    <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-[2.5rem] shadow-2xl flex flex-col">
-        {/* Modal Header */}
-        <div className="px-8 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+    <div
+      className="fixed inset-0 z-[999] flex items-end justify-center bg-gray-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !isPending) {
+          handleCloseModal()
+        }
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="checkout-title"
+        className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl"
+      >
+        <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-7">
           <div>
-            <h2 className="text-2xl font-black text-gray-900">
-              Checkout Details
-            </h2>
-            <p className="text-xs text-gray-500 font-bold uppercase tracking-widest">
-              Guest Ordering System
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">
+              Guest checkout
             </p>
+            <h2
+              id="checkout-title"
+              className="mt-1 text-xl font-bold tracking-tight text-gray-900 sm:text-2xl"
+            >
+              Delivery details
+            </h2>
           </div>
           <button
+            type="button"
             onClick={handleCloseModal}
-            className="p-3 hover:bg-white rounded-full shadow-sm transition-all text-gray-400 hover:text-red-500"
+            disabled={isPending}
+            aria-label="Close checkout"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
           >
-            <X size={24} />
+            <X size={20} aria-hidden="true" />
           </button>
-        </div>
+        </header>
 
-        {/* Modal Body (Scrollable Form) */}
         <form
           id="order-form"
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-8 space-y-8"
+          className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6"
         >
-          {/* Personal Info Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 text-indigo-600 font-black uppercase text-xs tracking-widest">
-              <span className="w-6 h-[2px] bg-indigo-600"></span>
-              Personal Information
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input
-                required
-                name="customer_name"
-                value={formData.customer_name}
-                placeholder="Full Name"
-                onChange={handleChange}
-                className="w-full h-14 px-5 bg-gray-50 rounded-2xl border-2 border-transparent focus:border-indigo-500 focus:bg-white transition-all outline-none"
-              />
-              <input
-                required
-                name="customer_email"
-                type="email"
-                value={formData.customer_email}
-                placeholder="Email Address"
-                onChange={handleChange}
-                className="w-full h-14 px-5 bg-gray-50 rounded-2xl border-2 border-transparent focus:border-indigo-500 focus:bg-white transition-all outline-none"
-              />
-              <input
-                required
-                name="customer_phone"
-                value={formData.customer_phone}
-                placeholder="Phone Number"
-                onChange={handleChange}
-                className="w-full h-14 px-5 bg-gray-50 rounded-2xl border-2 border-transparent focus:border-indigo-500 focus:bg-white transition-all outline-none md:col-span-2"
-              />
-            </div>
-          </div>
-
-          {/* Shipping Address Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 text-indigo-600 font-black uppercase text-xs tracking-widest">
-              <span className="w-6 h-[2px] bg-indigo-600"></span>
-              Shipping Address
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input
-                required
-                name="shipping_address_line1"
-                value={formData.shipping_address_line1}
-                placeholder="Address Line 1"
-                onChange={handleChange}
-                className="w-full h-14 px-5 bg-gray-50 rounded-2xl border-2 border-transparent focus:border-indigo-500 focus:bg-white transition-all outline-none md:col-span-2"
-              />
-              <input
-                name="shipping_address_line2"
-                value={formData.shipping_address_line2}
-                placeholder="Address Line 2 (Optional)"
-                onChange={handleChange}
-                className="w-full h-14 px-5 bg-gray-50 rounded-2xl border-2 border-transparent focus:border-indigo-500 focus:bg-white transition-all outline-none md:col-span-2"
-              />
-              <input
-                required
-                name="shipping_city"
-                value={formData.shipping_city}
-                placeholder="City"
-                onChange={handleChange}
-                className="w-full h-14 px-5 bg-gray-50 rounded-2xl border-2 border-transparent focus:border-indigo-500 focus:bg-white transition-all outline-none"
-              />
-              <input
-                required
-                name="shipping_postal_code"
-                value={formData.shipping_postal_code}
-                placeholder="Postal Code"
-                onChange={handleChange}
-                className="w-full h-14 px-5 bg-gray-50 rounded-2xl border-2 border-transparent focus:border-indigo-500 focus:bg-white transition-all outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Payment Method Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 text-indigo-600 font-black uppercase text-xs tracking-widest">
-              <span className="w-6 h-[2px] bg-indigo-600"></span>
-              Payment Method
-            </div>
-            <div>
-              <label
-                className={`flex items-center justify-center gap-3 h-16 rounded-2xl border-2 transition-all cursor-pointer ${formData.payment_method === 'COD' ? 'border-indigo-600 bg-indigo-50 text-indigo-600' : 'border-gray-100 bg-white text-gray-500'}`}
-              >
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold text-gray-900">
+              Contact information
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1.5 text-xs font-medium text-gray-600">
+                Full name
                 <input
-                  type="radio"
-                  name="payment_method"
-                  value="COD"
-                  checked={formData.payment_method === 'COD'}
+                  required
+                  autoComplete="name"
+                  name="customer_name"
+                  value={formData.customer_name}
                   onChange={handleChange}
-                  className="hidden"
+                  className={fieldClassName}
+                  placeholder="Your name"
                 />
-                <Truck size={20} />
-                <span className="font-bold">Cash on Delivery</span>
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-gray-600">
+                Email address
+                <input
+                  required
+                  autoComplete="email"
+                  name="customer_email"
+                  type="email"
+                  value={formData.customer_email}
+                  onChange={handleChange}
+                  className={fieldClassName}
+                  placeholder="you@example.com"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-gray-600 sm:col-span-2">
+                Phone number
+                <input
+                  required
+                  autoComplete="tel"
+                  name="customer_phone"
+                  type="tel"
+                  value={formData.customer_phone}
+                  onChange={handleChange}
+                  className={fieldClassName}
+                  placeholder="01XXXXXXXXX"
+                />
               </label>
             </div>
-          </div>
+          </fieldset>
+
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold text-gray-900">
+              Shipping address
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1.5 text-xs font-medium text-gray-600 sm:col-span-2">
+                Address line 1
+                <input
+                  required
+                  autoComplete="address-line1"
+                  name="shipping_address_line1"
+                  value={formData.shipping_address_line1}
+                  onChange={handleChange}
+                  className={fieldClassName}
+                  placeholder="House, road, area"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-gray-600 sm:col-span-2">
+                Address line 2 <span className="font-normal">(optional)</span>
+                <input
+                  autoComplete="address-line2"
+                  name="shipping_address_line2"
+                  value={formData.shipping_address_line2}
+                  onChange={handleChange}
+                  className={fieldClassName}
+                  placeholder="Apartment, suite, landmark"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-gray-600">
+                City
+                <input
+                  required
+                  autoComplete="address-level2"
+                  name="shipping_city"
+                  value={formData.shipping_city}
+                  onChange={handleChange}
+                  className={fieldClassName}
+                  placeholder="City"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-gray-600">
+                State / district <span className="font-normal">(optional)</span>
+                <input
+                  autoComplete="address-level1"
+                  name="shipping_state"
+                  value={formData.shipping_state}
+                  onChange={handleChange}
+                  className={fieldClassName}
+                  placeholder="District"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-gray-600">
+                Postal code <span className="font-normal">(optional)</span>
+                <input
+                  autoComplete="postal-code"
+                  name="shipping_postal_code"
+                  value={formData.shipping_postal_code}
+                  onChange={handleChange}
+                  className={fieldClassName}
+                  placeholder="Postal code"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-gray-600">
+                Country
+                <input
+                  required
+                  autoComplete="country-name"
+                  name="shipping_country"
+                  value={formData.shipping_country}
+                  onChange={handleChange}
+                  className={fieldClassName}
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-sm font-semibold text-gray-900">
+              Payment method
+            </legend>
+            <div className="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700">
+              <Truck size={19} aria-hidden="true" />
+              Cash on Delivery
+              <span className="ml-auto text-xs font-medium text-blue-600">
+                Only option
+              </span>
+            </div>
+          </fieldset>
         </form>
 
-        {/* Modal Footer (Sticky) */}
-        <div className="p-8 border-t border-gray-100 bg-gray-50/30 flex flex-col gap-4">
-          <div className="flex justify-between items-center">
-            <p className="text-gray-500 font-bold uppercase text-xs tracking-widest">
-              Payment
-            </p>
-            <p className="text-sm font-bold text-gray-700">Cash on Delivery (COD)</p>
-          </div>
-          {/* use form='order-form' [id name] because button is outside of form tag */}
+        <footer className="border-t border-gray-100 bg-white px-5 py-4 sm:px-7">
+          <p className="mb-3 text-xs leading-5 text-gray-500">
+            Your order total and delivery charge are calculated and confirmed by
+            the server after submission.
+          </p>
           <button
             type="submit"
             form="order-form"
             disabled={isPending}
-            className="w-full py-5 bg-indigo-600 text-white font-black text-xl rounded-[1.5rem] hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 flex items-center justify-center gap-3 active:scale-95 cursor-pointer disabled:cursor-not-allowed disabled:bg-indigo-300"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
             {isPending ? (
-              <span className="flex items-center gap-2">
-                <Loader2 size={18} className="animate-spin" />
-                Processing...
-              </span>
+              <>
+                <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />
+                Placing order…
+              </>
             ) : (
               <>
-                Confirm Order <ArrowRight size={22} />
+                Place order · Cash on Delivery
+                <ArrowRight size={17} aria-hidden="true" />
               </>
             )}
           </button>
-        </div>
-      </div>
+        </footer>
+      </section>
     </div>
   )
 }

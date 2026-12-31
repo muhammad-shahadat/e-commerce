@@ -1,114 +1,119 @@
-import React from 'react'
-import useCartStore from '../../../stores/useCartStore' // আপনার পাথ অনুযায়ী
-import { Trash2, Plus, Minus } from 'lucide-react'
+import { Minus, Plus, Trash2 } from 'lucide-react'
+import toast from 'react-hot-toast'
+
 import { useGetSettings } from '../../../hooks/useSettingsQueries'
+import useCartStore from '../../../stores/useCartStore'
 import { formatCurrency } from '../../../utils/formatCurrency'
 import SafeImage from '../../shared/SafeImage'
 
 const CartItemsProduct = ({ product }) => {
   const { data: settings } = useGetSettings()
-  // স্টোর থেকে ফাংশনগুলো নিয়ে আসা (deleteFromCart সহ)
   const { decreaseQuantity, addToCart, removeFromCart } = useCartStore()
+  const {
+    id,
+    variantId,
+    title,
+    image,
+    newPrice,
+    quantity,
+    variantName,
+    stockQuantity,
+  } = product
+  const hasKnownStock =
+    stockQuantity !== undefined &&
+    stockQuantity !== null &&
+    Number.isSafeInteger(Number(stockQuantity)) &&
+    Number(stockQuantity) >= 0
+  const canIncrease = hasKnownStock && quantity < Number(stockQuantity)
+  const isOverStock = hasKnownStock && quantity > Number(stockQuantity)
 
-  const { id, variantId, title, image, newPrice, quantity, variantName } =
-    product
+  const handleIncrease = () => {
+    if (!hasKnownStock) {
+      toast.error('Stock is not available for this item. Please remove it and add it again.')
+      return
+    }
+    if (!addToCart(product)) {
+      toast.error('You have reached the available stock for this item.')
+    }
+  }
 
   return (
-    <div className="w-full">
-      {/* --- Desktop View --- */}
-      <div className="hidden md:grid grid-cols-[0.5fr_2fr_1fr_1fr_1fr_0.5fr] items-center gap-4 py-6 px-4 hover:bg-gray-50 transition-colors rounded-2xl">
-        <SafeImage
-          src={image}
-          alt={title}
-          className="w-20 h-24 object-cover rounded-xl shadow-sm"
-        />
-
-        <div>
-          <p className="text-gray-800 font-bold text-lg truncate pr-4 capitalize">
-            {title}
-          </p>
-          {variantName && (
-            <p className="text-sm text-gray-500 font-medium mt-1 italic">
-              Variant: {variantName}
-            </p>
-          )}
-        </div>
-
-        <p className="text-gray-600 font-bold">{formatCurrency(newPrice, settings)}</p>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => decreaseQuantity(id, variantId)}
-            className="p-1.5 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors cursor-pointer"
-          >
-            <Minus size={16} />
-          </button>
-          <span className="w-8 text-center font-black text-gray-800">
-            {quantity}
-          </span>
-          <button
-            onClick={() => addToCart(product)}
-            className="p-1.5 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors cursor-pointer"
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-
-        <p className="text-indigo-600 font-black text-xl">
-          {formatCurrency(quantity * newPrice, settings)}
-        </p>
-
-        <button
-          onClick={() => removeFromCart(id, variantId)} // ডাইরেক্ট রিমুভ
-          className="p-3 text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all rounded-full cursor-pointer"
-        >
-          <Trash2 size={22} />
-        </button>
-      </div>
-
-      {/* --- Mobile View --- */}
-      <div className="md:hidden flex gap-4 p-4 bg-white border border-gray-100 rounded-2xl mb-4 relative shadow-sm">
-        <SafeImage
-          src={image}
-          alt={title}
-          className="w-24 h-28 object-cover rounded-xl"
-        />
-        <div className="flex flex-col flex-1 justify-between py-1">
-          <div>
-            <h3 className="text-gray-900 font-bold text-base line-clamp-1">
+    <article className="flex gap-3 py-4 first:pt-1 last:pb-1 sm:gap-5 sm:py-5">
+      <SafeImage
+        src={image}
+        alt={title}
+        className="h-28 w-24 shrink-0 rounded-xl bg-gray-50 object-cover sm:h-36 sm:w-28"
+      />
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="line-clamp-2 text-sm font-semibold leading-5 text-gray-900 sm:text-base">
               {title}
-            </h3>
+            </h2>
             {variantName && (
-              <p className="text-xs text-gray-500 mt-0.5">{variantName}</p>
+              <p className="mt-1 text-xs text-gray-500 sm:text-sm">
+                {variantName}
+              </p>
             )}
-            <p className="text-gray-500 text-sm font-bold mt-1">
+            <p className="mt-2 text-sm font-bold text-gray-700">
               {formatCurrency(newPrice, settings)}
+              <span className="ml-1 font-normal text-gray-400">/ item</span>
             </p>
           </div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 bg-gray-50 px-2 py-1 rounded-lg">
-              <button onClick={() => decreaseQuantity(id, variantId)}>
-                <Minus size={14} />
+          <button
+            type="button"
+            onClick={() => removeFromCart(id, variantId)}
+            aria-label={`Remove ${title} from bag`}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-50 hover:text-[#ff4433] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            <Trash2 size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="inline-flex h-11 items-center rounded-xl border border-gray-200 bg-white">
+              <button
+                type="button"
+                onClick={() => decreaseQuantity(id, variantId)}
+                aria-label={`Decrease ${title} quantity`}
+                className="flex h-10 w-10 items-center justify-center rounded-l-xl text-gray-600 transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+              >
+                <Minus size={15} aria-hidden="true" />
               </button>
-              <span className="font-bold text-sm">{quantity}</span>
-              <button onClick={() => addToCart(product)}>
-                <Plus size={14} />
+              <span
+                className="min-w-8 text-center text-sm font-semibold text-gray-900"
+                aria-live="polite"
+              >
+                {quantity}
+              </span>
+              <button
+                type="button"
+                onClick={handleIncrease}
+                disabled={!canIncrease}
+                aria-label={`Increase ${title} quantity`}
+                className="flex h-10 w-10 items-center justify-center rounded-r-xl text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-300 focus-visible:outline-2 focus-visible:outline-blue-600"
+              >
+                <Plus size={15} aria-hidden="true" />
               </button>
             </div>
-            <p className="text-indigo-600 font-black">
-              {formatCurrency(quantity * newPrice, settings)}
-            </p>
+            {isOverStock && (
+              <p className="mt-1 text-xs font-medium text-red-600" role="alert">
+                Only {stockQuantity} available. Reduce quantity to continue.
+              </p>
+            )}
+            {!hasKnownStock && (
+              <p className="mt-1 max-w-56 text-xs text-amber-700">
+                Remove this older item and add it again to refresh stock.
+              </p>
+            )}
           </div>
+          <p className="text-base font-bold text-gray-900 sm:text-lg">
+            {formatCurrency(quantity * newPrice, settings)}
+          </p>
         </div>
-        <button
-          onClick={() => removeFromCart(id, variantId)}
-          className="absolute top-2 right-2 p-2 text-red-400 active:scale-90"
-        >
-          <Trash2 size={18} />
-        </button>
       </div>
-      <hr className="hidden md:block border-gray-50 my-1" />
-    </div>
+    </article>
   )
 }
 
