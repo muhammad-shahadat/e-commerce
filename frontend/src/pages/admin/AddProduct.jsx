@@ -17,6 +17,11 @@ import ImageAttributeFields from '../../components/admin/addProduct/ImageAttribu
 import VariantOptionsEditor from '../../components/admin/addProduct/VariantOptionsEditor'
 import useGetCategories from '../../hooks/useCategoryQueries'
 import { useCreateProducts } from '../../hooks/useProductMutations'
+import {
+  getNextProductStep,
+  getProductFormAction,
+  hasMainProductImage,
+} from '../../utils/productFormFlow'
 
 const steps = [
   { title: 'Basic info', description: 'Product details and category' },
@@ -152,6 +157,9 @@ const AddProduct = () => {
   const validateProduct = () => {
     if (!product.title.trim()) return 'Enter a product title.'
     if (!product.category_id) return 'Choose a category.'
+    if (!hasMainProductImage(product.mainImage)) {
+      return 'Upload a main product image.'
+    }
     if (product.base_price === '' || !Number.isFinite(Number(product.base_price)) || Number(product.base_price) < 0) {
       return 'Enter a valid non-negative base price.'
     }
@@ -223,6 +231,11 @@ const AddProduct = () => {
 
   const handleSubmit = (event) => {
     event.preventDefault()
+    if (getProductFormAction(activeStep, steps.length) === 'continue') {
+      setActiveStep(getNextProductStep(activeStep, steps.length))
+      return
+    }
+
     const validationMessage = validateProduct()
     if (validationMessage) {
       toast.error(validationMessage)
@@ -836,10 +849,12 @@ const AddProduct = () => {
               <ArrowLeft size={17} />
               Previous
             </button>
-            {activeStep < steps.length - 1 ? (
+            {getProductFormAction(activeStep, steps.length) === 'continue' ? (
               <button
                 type="button"
-                onClick={() => changeStep(activeStep + 1)}
+                onClick={() =>
+                  changeStep(getNextProductStep(activeStep, steps.length))
+                }
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
               >
                 Continue

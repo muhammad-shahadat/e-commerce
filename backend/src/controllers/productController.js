@@ -217,6 +217,10 @@ export const handleCreateProduct = async (req, res, next) => {
       throw createHttpError(400, 'category_id must be a valid UUID')
     }
 
+    if (!req.files?.mainImage?.[0]) {
+      throw createHttpError(422, 'A main product image is required')
+    }
+
     const mainImageMetadata = normalizeImageMetadata(
       parseFormJson(req.body.mainImageMetadata, 'mainImageMetadata', {}),
     )

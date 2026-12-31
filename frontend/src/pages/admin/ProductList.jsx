@@ -18,13 +18,11 @@ import {
 import { useDeleteProduct } from '../../hooks/useProductMutations'
 import { useGetAdminProducts } from '../../hooks/useProductQueries'
 import useGetCategories from '../../hooks/useCategoryQueries'
+import { useGetSettings } from '../../hooks/useSettingsQueries'
 import useProductStore from '../../stores/useProductStore'
+import { formatCurrency } from '../../utils/formatCurrency'
 
-const formatPrice = (value) =>
-  `$${Number(value || 0).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
+const formatPrice = (value, settings) => formatCurrency(value, settings)
 
 const getProductPrice = (product) => {
   const basePrice =
@@ -123,6 +121,13 @@ const ProductList = () => {
     data: categories,
     isError: isCategoriesError,
   } = useGetCategories()
+  const {
+    data: settings,
+    error: settingsError,
+    isError: isSettingsError,
+    isLoading: isSettingsLoading,
+    refetch: refetchSettings,
+  } = useGetSettings()
   const {
     data,
     error,
@@ -343,24 +348,29 @@ const ProductList = () => {
         )}
       </div>
 
-      {isLoading ? (
+      {isLoading || isSettingsLoading ? (
         <ProductListSkeleton />
-      ) : isError ? (
+      ) : isError || isSettingsError ? (
         <div
           className="rounded-2xl border border-rose-100 bg-white p-8 text-center shadow-sm"
           role="alert"
         >
           <AlertCircle className="mx-auto text-rose-500" size={25} />
           <h2 className="mt-3 text-base font-semibold text-gray-900">
-            Products could not be loaded
+            {isSettingsError
+              ? 'Store currency could not be loaded'
+              : 'Products could not be loaded'}
           </h2>
           <p className="mt-1 text-sm text-gray-500">
-            {error?.response?.data?.message ||
-              'Check your connection and try again.'}
+            {(isSettingsError ? settingsError : error)?.response?.data
+              ?.message || 'Check your connection and try again.'}
           </p>
           <button
             type="button"
-            onClick={() => refetch()}
+            onClick={() => {
+              if (isError) refetch()
+              if (isSettingsError) refetchSettings()
+            }}
             className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-200 px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
             Try again
@@ -446,11 +456,11 @@ const ProductList = () => {
                       </td>
                       <td className="whitespace-nowrap px-4 py-4">
                         <p className="text-sm font-semibold text-gray-900">
-                          {formatPrice(finalPrice)}
+                          {formatPrice(finalPrice, settings)}
                         </p>
                         {discount > 0 && (
                           <p className="mt-0.5 text-xs text-gray-400 line-through">
-                            {formatPrice(basePrice)}
+                            {formatPrice(basePrice, settings)}
                           </p>
                         )}
                       </td>
@@ -513,11 +523,11 @@ const ProductList = () => {
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="text-sm font-semibold text-gray-900">
-                          {formatPrice(finalPrice)}
+                          {formatPrice(finalPrice, settings)}
                         </span>
                         {discount > 0 && (
                           <span className="text-xs text-gray-400 line-through">
-                            {formatPrice(basePrice)}
+                            {formatPrice(basePrice, settings)}
                           </span>
                         )}
                         <StockStatus quantity={product.total_quantity} />

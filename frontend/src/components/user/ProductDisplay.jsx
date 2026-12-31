@@ -16,6 +16,12 @@ import { usePlaceOrder } from '../../hooks/useOrderMutations'
 import OrderModal from './OrderModal'
 import { useGetSettings } from '../../hooks/useSettingsQueries'
 import { formatCurrency } from '../../utils/formatCurrency'
+import {
+  getAvailableOptionValues,
+  getInStockVariantForMainImage,
+  getVariantForOption,
+  getVisibleProductImages,
+} from '../../utils/productDisplayLogic'
 import SafeImage from '../shared/SafeImage'
 
 const colorNames = {
@@ -42,28 +48,26 @@ const getSwatchColor = (value) => {
   return colorNames[normalizedValue] || value
 }
 
-const imageOrder = (left, right) =>
-  Number(Boolean(right.is_main)) - Number(Boolean(left.is_main)) ||
-  Number(left.sort_order ?? 0) - Number(right.sort_order ?? 0)
-
 const ProductDisplay = ({ productData }) => {
   const navigate = useNavigate()
   const { product, variants = [], images = [], categoryTree = [] } = productData
   const { data: settings } = useGetSettings()
   const addToCart = useCartStore((state) => state.addToCart)
   const { mutate, isPending } = usePlaceOrder()
-  const [selectedVariantId, setSelectedVariantId] = useState(
-    variants[0]?.product_variant_id ?? null,
-  )
+  const mainImage = images.find((image) => image.is_main)
+  const linkedVariant = getInStockVariantForMainImage(variants, mainImage)
+  const [selectedVariantId, setSelectedVariantId] = useState(null)
   const [selectedImageId, setSelectedImageId] = useState(null)
   const [showOrderModal, setShowOrderModal] = useState(false)
   const [addedToCart, setAddedToCart] = useState(false)
 
-  const sortedImages = [...images].sort(imageOrder)
   const selectedVariant =
     variants.find(
       (variant) => variant.product_variant_id === selectedVariantId,
-    ) || variants[0] || null
+    ) ||
+    linkedVariant ||
+    variants[0] ||
+    null
   const selectedOptions = selectedVariant?.options || []
   const optionGroups = variants.reduce((groups, variant) => {
     for (const option of variant.options || []) {
@@ -89,26 +93,7 @@ const ProductDisplay = ({ productData }) => {
     return groups
   }, [])
 
-  const matchingImages = sortedImages.filter((image) => {
-    if (!image.option_name || !image.option_value) return true
-    return selectedOptions.some(
-      (option) =>
-        option.option_name?.toLowerCase() === image.option_name.toLowerCase() &&
-        option.option_value?.toLowerCase() === image.option_value.toLowerCase(),
-    )
-  })
-  const genericImages = matchingImages.filter(
-    (image) => !image.option_name || !image.option_value,
-  )
-  const attributeImages = matchingImages.filter(
-    (image) => image.option_name && image.option_value,
-  )
-  const visibleImages =
-    attributeImages.length > 0
-      ? [...attributeImages.sort(imageOrder), ...genericImages.sort(imageOrder)]
-      : genericImages.length > 0
-        ? genericImages.sort(imageOrder)
-        : sortedImages
+  const visibleImages = getVisibleProductImages(images, selectedOptions)
   const displayImage =
     visibleImages.find((image) => image.id === selectedImageId) ||
     visibleImages[0] ||
@@ -125,27 +110,13 @@ const ProductDisplay = ({ productData }) => {
   const currentCategory = categoryTree[categoryTree.length - 1]
 
   const selectOption = (optionName, optionValue) => {
-    const candidates = variants.filter((variant) =>
-      (variant.options || []).some(
-        (option) =>
-          option.option_name?.toLowerCase() === optionName.toLowerCase() &&
-          option.option_value?.toLowerCase() === optionValue.toLowerCase(),
-      ),
+    const nextVariant = getVariantForOption(
+      variants,
+      selectedOptions,
+      optionName,
+      optionValue,
     )
-    if (!candidates.length) return
-
-    const matchingCurrentCombination = candidates.find((variant) =>
-      selectedOptions.every((option) =>
-        (variant.options || []).some(
-          (candidateOption) =>
-            candidateOption.option_name?.toLowerCase() ===
-              option.option_name?.toLowerCase() &&
-            candidateOption.option_value?.toLowerCase() ===
-              option.option_value?.toLowerCase(),
-        ),
-      ),
-    )
-    const nextVariant = matchingCurrentCombination || candidates[0]
+    if (!nextVariant) return
     setSelectedVariantId(nextVariant.product_variant_id)
     setSelectedImageId(null)
     setAddedToCart(false)
@@ -282,6 +253,11 @@ const ProductDisplay = ({ productData }) => {
               (option) =>
                 option.option_name?.toLowerCase() === group.name.toLowerCase(),
             )?.option_value
+            const availableValues = getAvailableOptionValues(
+              variants,
+              selectedOptions,
+              group,
+            )
 
             return (
               <fieldset key={group.name} className="mt-7">
@@ -299,7 +275,7 @@ const ProductDisplay = ({ productData }) => {
                     isColorGroup ? 'gap-3' : ''
                   }`}
                 >
-                  {group.values.map((value) => {
+                  {availableValues.map((value) => {
                     const isSelected =
                       selectedValue?.toLowerCase() === value.toLowerCase()
                     return (
