@@ -1,4 +1,3 @@
-import React from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import Header from '../components/admin/Header'
@@ -25,19 +24,19 @@ const AdminLayout = () => {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex min-h-screen bg-gray-50">
       <Sidebar
         isMobileMenuOpen={isMenuOpen}
         setIsMobileMenuOpen={setIsMenuOpen}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Header
           isMobileMenuOpen={isMenuOpen}
           setIsMobileMenuOpen={setIsMenuOpen}
         />
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />
         </main>
       </div>
