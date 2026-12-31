@@ -16,7 +16,9 @@ const LoadingButton = ({
     {...props}
   >
     {isLoading && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
-    <span>{isLoading ? loadingText : children}</span>
+    <span className="inline-flex items-center justify-center gap-2">
+      {isLoading ? loadingText : children}
+    </span>
   </button>
 )
 
