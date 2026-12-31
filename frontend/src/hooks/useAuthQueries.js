@@ -26,6 +26,20 @@ export const useAdminLogin = () => {
   })
 }
 
+export const useGuestAdminLogin = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.post('/api/v1/auth/guest-login')
+      return getApiPayload(res)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['auth'] })
+    },
+  })
+}
+
 export const useAdminLogout = () => {
   const queryClient = useQueryClient()
 

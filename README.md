@@ -314,6 +314,9 @@ NODE_ENV=development
 BACKEND_HEALTH_URL=your_backend_url(render)/health or http://localhost:3000/health
 FRONTEND_BASE_URL=your_frontend_url(netlify) or http://localhost:5173
 
+# Optional: set true only for portfolio/demo deployments; grants full admin access.
+GUEST_LOGIN_ENABLED=false
+
 #neon sql connection string
 DATABASE_URL=your_connection_string
 #cloudinay connection string

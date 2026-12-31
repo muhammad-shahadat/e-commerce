@@ -5,9 +5,10 @@ import {
   handleAdminLogin,
   handleAdminLogout,
   handleAdminMe,
+  handleGuestAdminLogin,
 } from '../controllers/authController.js'
 import { requireAdmin, requireAuth } from '../middleware/authMiddleware.js'
-import { authLoginLimiter } from '../middleware/rateLimiters.js'
+import { authLoginLimiter, guestLoginLimiter } from '../middleware/rateLimiters.js'
 import { validationErrorHandler } from '../middleware/validationHelper.js'
 
 const router = express.Router()
@@ -20,6 +21,8 @@ router.post(
   validationErrorHandler,
   handleAdminLogin,
 )
+
+router.post('/guest-login', guestLoginLimiter, handleGuestAdminLogin)
 
 router.get('/me', requireAuth, requireAdmin, handleAdminMe)
 router.post('/logout', requireAuth, requireAdmin, handleAdminLogout)

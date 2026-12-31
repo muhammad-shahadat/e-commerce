@@ -4,7 +4,7 @@ import { Eye, EyeOff, Lock, ShoppingBag } from 'lucide-react'
 
 import { getApiErrorMessage } from '../../api/api'
 import LoadingButton from '../../components/shared/LoadingButton'
-import { useAdminLogin, useGetAdmin } from '../../hooks/useAuthQueries'
+import { useAdminLogin, useGetAdmin, useGuestAdminLogin } from '../../hooks/useAuthQueries'
 
 const Login = () => {
   const [identifier, setIdentifier] = useState('')
@@ -14,6 +14,7 @@ const Login = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const loginMutation = useAdminLogin()
+  const guestLoginMutation = useGuestAdminLogin()
   const { data: admin, isPending: isCheckingSession } = useGetAdmin()
 
   if (admin) {
@@ -26,8 +27,23 @@ const Login = () => {
 
     try {
       await loginMutation.mutateAsync({ identifier, password })
-      const requestedPath = location.state?.from
-      navigate(requestedPath && requestedPath.startsWith('/admin') ? requestedPath : '/admin', { replace: true })
+      navigateToAdmin()
+    } catch (loginError) {
+      setError(getApiErrorMessage(loginError))
+    }
+  }
+
+  const navigateToAdmin = () => {
+    const requestedPath = location.state?.from
+    navigate(requestedPath && requestedPath.startsWith('/admin') ? requestedPath : '/admin', { replace: true })
+  }
+
+  const handleGuestLogin = async () => {
+    setError('')
+
+    try {
+      await guestLoginMutation.mutateAsync()
+      navigateToAdmin()
     } catch (loginError) {
       setError(getApiErrorMessage(loginError))
     }
@@ -57,7 +73,7 @@ const Login = () => {
               required
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
-              disabled={isCheckingSession}
+              disabled={isCheckingSession || loginMutation.isPending || guestLoginMutation.isPending}
               className="h-11 w-full rounded-xl border border-gray-200 px-4 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
             />
           </div>
@@ -76,7 +92,7 @@ const Login = () => {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                disabled={isCheckingSession}
+                disabled={isCheckingSession || loginMutation.isPending || guestLoginMutation.isPending}
                 className="h-11 w-full rounded-xl border border-gray-200 pl-11 pr-12 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
               />
               <button
@@ -99,12 +115,24 @@ const Login = () => {
           <LoadingButton
             type="submit"
             isLoading={loginMutation.isPending}
+            disabled={isCheckingSession || guestLoginMutation.isPending}
             loadingText="Signing in"
             className="w-full bg-blue-600 text-white hover:bg-blue-700"
           >
             Sign in
           </LoadingButton>
         </form>
+
+        <LoadingButton
+          type="button"
+          onClick={handleGuestLogin}
+          isLoading={guestLoginMutation.isPending}
+          disabled={isCheckingSession || loginMutation.isPending}
+          loadingText="Opening demo admin"
+          className="mt-3 w-full border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
+        >
+          Login as guest admin
+        </LoadingButton>
       </section>
     </main>
   )

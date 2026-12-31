@@ -122,6 +122,68 @@ describe('Batch 2 admin auth', () => {
     expect(response.body.message).toBe('Invalid credentials')
   })
 
+  it('does not expose guest login unless explicitly enabled', async () => {
+    const previousSetting = process.env.GUEST_LOGIN_ENABLED
+    delete process.env.GUEST_LOGIN_ENABLED
+
+    try {
+      const response = await request(app).post('/api/v1/auth/guest-login')
+
+      expect(response.status).toBe(404)
+      expect(poolQuery).not.toHaveBeenCalled()
+    } finally {
+      if (previousSetting === undefined) {
+        delete process.env.GUEST_LOGIN_ENABLED
+      } else {
+        process.env.GUEST_LOGIN_ENABLED = previousSetting
+      }
+    }
+  })
+
+  it('logs in the existing demo admin through the rate-limited guest endpoint', async () => {
+    const previousSetting = process.env.GUEST_LOGIN_ENABLED
+    process.env.GUEST_LOGIN_ENABLED = 'true'
+    poolQuery
+      .mockResolvedValueOnce({
+        rows: [{
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'Demo Admin',
+          username: 'demo',
+          email: 'demo@example.test',
+          role: 'admin',
+          is_banned: false,
+        }],
+      })
+      .mockResolvedValueOnce({ rows: [] })
+    jwtSign.mockReturnValue('signed-demo-token')
+
+    try {
+      const response = await request(app).post('/api/v1/auth/guest-login')
+
+      expect(response.status).toBe(200)
+      expect(response.body.payload).toMatchObject({
+        id: '22222222-2222-4222-8222-222222222222',
+        username: 'demo',
+        role: 'admin',
+      })
+      expect(response.headers['set-cookie'][0]).toContain('HttpOnly')
+      expect(response.headers['set-cookie'][0]).toContain('admin_token=')
+      expect(poolQuery.mock.calls[0][0]).toContain('LOWER(username)')
+      expect(poolQuery.mock.calls[0][1]).toEqual(['demo'])
+      expect(jwtSign).toHaveBeenCalledWith(
+        { role: 'admin' },
+        expect.any(String),
+        expect.objectContaining({ subject: '22222222-2222-4222-8222-222222222222' }),
+      )
+    } finally {
+      if (previousSetting === undefined) {
+        delete process.env.GUEST_LOGIN_ENABLED
+      } else {
+        process.env.GUEST_LOGIN_ENABLED = previousSetting
+      }
+    }
+  })
+
   it('returns the admin profile for a valid session', async () => {
     jwtVerify.mockReturnValue({
       sub: '11111111-1111-4111-8111-111111111111',
