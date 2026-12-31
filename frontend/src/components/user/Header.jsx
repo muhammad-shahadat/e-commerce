@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -13,6 +13,7 @@ import useCartStore from '../../stores/useCartStore'
 import useUIStore from '../../stores/useUIStore'
 import useGetCategories from '../../hooks/useCategoryQueries'
 import { useGetSettings } from '../../hooks/useSettingsQueries'
+import { useDialogFocus } from '../shared/useDialogFocus'
 
 const Header = () => {
   const [searchTerm, setSearchTerm] = useState('')
@@ -28,17 +29,11 @@ const Header = () => {
   const { data: settings } = useGetSettings()
   const storeName = settings?.store_name || 'Shopper'
   const topCategories = categories?.filter((category) => !category.parent_id) || []
-
-  useEffect(() => {
-    if (!isMenuOpen) return undefined
-
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') setIsMenuOpen(false)
-    }
-
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [isMenuOpen, setIsMenuOpen])
+  const closeMenu = () => setIsMenuOpen(false)
+  const menuRef = useDialogFocus({
+    isOpen: isMenuOpen,
+    onClose: closeMenu,
+  })
 
   const handleSearch = (event) => {
     event.preventDefault()
@@ -49,8 +44,6 @@ const Header = () => {
     navigate(`/shop?${params.toString()}`)
     setIsMenuOpen(false)
   }
-
-  const closeMenu = () => setIsMenuOpen(false)
 
   const categoryLinks = topCategories.map((category) => (
     <Link
@@ -73,6 +66,7 @@ const Header = () => {
               onClick={() => setIsMenuOpen(true)}
               aria-label="Open store menu"
               aria-expanded={isMenuOpen}
+              aria-controls="store-menu"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-700 transition hover:bg-gray-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:hidden"
             >
               <Menu size={21} />
@@ -182,10 +176,12 @@ const Header = () => {
         onClick={closeMenu}
       />
       <aside
+        ref={menuRef}
         id="store-menu"
         role="dialog"
         aria-modal="true"
         aria-label="Store navigation"
+        tabIndex="-1"
         className={`fixed inset-y-0 left-0 z-[1001] w-[min(88vw,360px)] overflow-y-auto bg-white p-5 shadow-xl transition-transform duration-300 lg:hidden ${
           isMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}

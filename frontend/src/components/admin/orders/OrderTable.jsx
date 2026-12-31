@@ -110,7 +110,7 @@ const OrderTable = ({ orders, isLoading, onOpenDetails }) => {
                                 <button
                                     type="button"
                                     onClick={() => onOpenDetails(order.id)}
-                                    className="min-h-10 rounded-lg border border-gray-200 px-3 text-xs font-semibold text-blue-600 hover:bg-blue-50"
+                                    className="min-h-11 rounded-lg border border-gray-200 px-3 text-xs font-semibold text-blue-600 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                                 >
                                     View order
                                 </button>

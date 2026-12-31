@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 
 import OrderStatusBadge from './OrderStatusBadge'
+import { useDialogFocus } from '../../shared/useDialogFocus'
 
 const OrderDetailModal = ({
     activeOrderData,
@@ -25,6 +26,15 @@ const OrderDetailModal = ({
     const [adminNote, setAdminNote] = useState('')
     const [courierName, setCourierName] = useState('')
     const [courierTrackingId, setCourierTrackingId] = useState('')
+    const closeModal = () => {
+        setIsModalOpen(false)
+        setSelectedOrderId(null)
+    }
+    const dialogRef = useDialogFocus({
+        isOpen: isModalOpen,
+        onClose: closeModal,
+        preventClose: isUpdating,
+    })
 
     useEffect(() => {
         setAdminNote(order?.admin_note || '')
@@ -41,8 +51,20 @@ const OrderDetailModal = ({
     if (!isModalOpen) return null
 
     return (
-        <div className="fixed inset-0 bg-black/50 z-[99999] flex items-center justify-end animate-fade-in print:hidden">
-            <div className="bg-white w-full max-w-2xl h-full flex flex-col shadow-2xl p-6 relative animate-in slide-in-from-right duration-200">
+        <div
+            className="fixed inset-0 z-[99999] flex items-center justify-end bg-black/50 print:hidden"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget && !isUpdating) closeModal()
+            }}
+        >
+            <section
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Order details"
+                tabIndex="-1"
+                className="relative flex h-full w-full max-w-2xl flex-col bg-white p-4 shadow-2xl sm:p-6"
+            >
                 {/* Modal Top Controls */}
                 <div className="flex justify-between items-center border-b pb-4 mb-4">
                     <div>
@@ -59,11 +81,10 @@ const OrderDetailModal = ({
                         </p>
                     </div>
                     <button
-                        onClick={() => {
-                            setIsModalOpen(false)
-                            setSelectedOrderId(null)
-                        }}
-                        className="text-gray-400 hover:text-gray-700 cursor-pointer p-1 rounded-lg hover:bg-gray-100"
+                        type="button"
+                        onClick={closeModal}
+                        aria-label="Close order details"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
                     >
                         <X size={22} />
                     </button>
@@ -290,7 +311,7 @@ const OrderDetailModal = ({
                                             value={courierName}
                                             onChange={(event) => setCourierName(event.target.value)}
                                             maxLength={100}
-                                            className="mt-1 min-h-10 w-full rounded-lg border border-gray-200 px-3 text-sm"
+                                            className="mt-1 min-h-11 w-full rounded-lg border border-gray-200 px-3 text-sm"
                                         />
                                     </label>
                                     <label className="text-xs font-medium text-gray-600">
@@ -310,13 +331,13 @@ const OrderDetailModal = ({
                                         onChange={(event) => setAdminNote(event.target.value)}
                                         maxLength={10000}
                                         rows={3}
-                                        className="mt-1 w-full rounded-lg border border-gray-200 p-3 text-sm"
+                                        className="mt-1 min-h-11 w-full rounded-lg border border-gray-200 p-3 text-sm"
                                     />
                                 </label>
                                 <button
                                     type="submit"
                                     disabled={isUpdating}
-                                    className="min-h-10 rounded-lg bg-slate-800 px-4 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+                                    className="min-h-11 rounded-lg bg-slate-800 px-4 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
                                 >
                                     Save fulfillment details
                                 </button>
@@ -361,7 +382,7 @@ const OrderDetailModal = ({
                         </>
                     )}
                 </div>
-            </div>
+            </section>
         </div>
     )
 }

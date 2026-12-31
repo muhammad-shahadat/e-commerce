@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowRight, LoaderCircle, Truck, X } from 'lucide-react'
+import { useDialogFocus } from '../shared/useDialogFocus'
 
 const initialFormData = {
   customer_name: '',
@@ -24,16 +25,11 @@ const OrderModal = ({
   isPending,
 }) => {
   const [formData, setFormData] = useState(initialFormData)
-
-  useEffect(() => {
-    if (!isOpenModal) return undefined
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !isPending) handleCloseModal()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [handleCloseModal, isOpenModal, isPending])
+  const dialogRef = useDialogFocus({
+    isOpen: isOpenModal,
+    onClose: handleCloseModal,
+    preventClose: isPending,
+  })
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -57,9 +53,11 @@ const OrderModal = ({
       }}
     >
       <section
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
+        tabIndex="-1"
         className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl"
       >
         <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-7">

@@ -59,7 +59,9 @@ const OrderTableRow = ({ order, onOpenDetails }) => {
                     <div className="flex justify-center gap-1.5">
                         <button
                             onClick={() => onOpenDetails(order.id)}
-                            className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 cursor-pointer rounded-lg transition-all"
+                            type="button"
+                            aria-label={`View order ${order.order_number || order.id.slice(0, 8)}`}
+                            className="flex h-11 w-11 items-center justify-center text-gray-500 hover:text-blue-600 hover:bg-blue-50 cursor-pointer rounded-lg transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                             title="View and Edit Order"
                         >
                             <Eye size={18} />

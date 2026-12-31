@@ -59,7 +59,16 @@ function App() {
 
     return (
         <>
-            <Toaster position="top-center" reverseOrder={false} />
+            <Toaster
+                position="top-center"
+                reverseOrder={false}
+                containerClassName="!top-3 sm:!top-4"
+                toastOptions={{
+                    duration: 3500,
+                    className:
+                        '!rounded-xl !border !border-gray-200 !bg-white !px-4 !py-3 !text-sm !font-medium !text-gray-800 !shadow-lg',
+                }}
+            />
             <PageProgress />
             {/* 🚀 এখানে বসিয়ে দিন, তাহলে পুরো সাইটে আর কোথাও স্ক্রল নিয়ে চিন্তা করতে হবে না */}
             <ScrollToTop />
