@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Server, Save, Loader2, AlertCircle } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { useUpdateSingleInventory } from '../../hooks/useProductMutations'
 
-const InventoryForm = ({ productSlug, variants = [], images = [] }) => {
+const InventoryForm = ({ productSlug, variants = [] }) => {
   const { mutate: updateInventory, isPending } = useUpdateSingleInventory()
 
   const [stockInputs, setStockInputs] = useState({})
@@ -150,13 +150,6 @@ const InventoryForm = ({ productSlug, variants = [], images = [] }) => {
           {variants.map((v) => {
             const isCurrentPending =
               isPending && submittingId === v.product_variant_id
-            const colorVal =
-              v.options?.find((o) => o.option_name === 'Color')?.option_value ||
-              'N/A'
-            const sizeVal =
-              v.options?.find((o) => o.option_name === 'Size')?.option_value ||
-              'N/A'
-
             return (
               <div
                 key={v.product_variant_id}
@@ -166,12 +159,20 @@ const InventoryForm = ({ productSlug, variants = [], images = [] }) => {
                 <div className="min-w-0 flex-1 space-y-1">
                   {/* Attributes Badges */}
                   <div className="flex flex-wrap gap-1">
-                    <span className="bg-blue-50 text-blue-600 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-100">
-                      {colorVal}
-                    </span>
-                    <span className="bg-purple-50 text-purple-600 text-[9px] font-bold px-1.5 py-0.5 rounded border border-purple-100">
-                      {sizeVal}
-                    </span>
+                    {(v.options || []).length > 0 ? (
+                      v.options.map((option) => (
+                        <span
+                          key={`${option.option_name}-${option.option_value}`}
+                          className="rounded border border-blue-100 bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-600"
+                        >
+                          {option.option_name}: {option.option_value}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="rounded border border-gray-200 bg-white px-1.5 py-0.5 text-[9px] font-bold text-gray-500">
+                        Base product
+                      </span>
+                    )}
                   </div>
                   {/* SKU Area with Word Wrap and breaking capability */}
                   <p className="font-mono text-[10px] text-gray-500 bg-white/80 px-1 py-0.5 rounded border border-gray-100 break-all leading-tight">

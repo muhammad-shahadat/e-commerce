@@ -1,4 +1,3 @@
-import React from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 
@@ -82,11 +81,11 @@ const ProductEditPage = () => {
             <ProductImagesForm
               productSlug={product.slug}
               initialImages={productData.images}
+              variants={productData.variants}
             />
             <InventoryForm
               productSlug={product.slug}
               variants={productData.variants}
-              images={productData.images}
             />
           </div>
         </div>

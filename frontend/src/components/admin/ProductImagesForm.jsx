@@ -1,256 +1,361 @@
-import React, { useState, useEffect } from 'react'
-import {
-  Image as ImageIcon,
-  Upload,
-  X,
-  Plus,
-  Loader2,
-  Save,
-} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Image as ImageIcon, Plus, Save, Trash2, Upload } from 'lucide-react'
+import toast from 'react-hot-toast'
 
+import ImageAttributeFields from './addProduct/ImageAttributeFields'
 import { useUpdateProductImages } from '../../hooks/useProductMutations'
 
-const ProductImagesForm = ({ productSlug, initialImages = [] }) => {
+const fieldClassName =
+  'min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10'
+
+const getMetadata = (image = {}) => ({
+  option_name: image.option_name || '',
+  option_value: image.option_value || '',
+  sort_order: image.sort_order ?? 0,
+})
+
+const isValidMetadata = (metadata) => {
+  const hasName = Boolean(metadata.option_name)
+  const hasValue = Boolean(metadata.option_value)
+  return (
+    hasName === hasValue &&
+    metadata.sort_order !== '' &&
+    Number.isInteger(Number(metadata.sort_order)) &&
+    Number(metadata.sort_order) >= 0
+  )
+}
+
+const ProductImagesForm = ({
+  productSlug,
+  initialImages = [],
+  variants = [],
+}) => {
   const { mutate: updateImages, isPending } = useUpdateProductImages()
-
-  // ১. স্টেট ম্যানেজমেন্ট (এক্সিস্টিং ইমেজ, নতুন ফাইল এবং ডিলিট হওয়া পাবলিক আইডি ট্র্যাক করার জন্য)
-  const [mainImage, setMainImage] = useState(null) // ফাইল অবজেক্ট বা ওল্ড ইউআরএল স্ট্রিং
-  const [subImages, setSubImages] = useState([]) // মিক্সড অ্যারে (ফাইল অবজেক্ট অথবা ওল্ড ইউআরএল অবজেক্ট)
-
-  // 💡 ওল্ড ডিলিট হওয়া সাব-ইমেজের public_id ট্র্যাক করার স্টেট
+  const [mainImage, setMainImage] = useState(null)
+  const [mainFile, setMainFile] = useState(null)
+  const [mainMetadata, setMainMetadata] = useState(getMetadata())
+  const [subImages, setSubImages] = useState([])
   const [deletedSubPublicIds, setDeletedSubPublicIds] = useState([])
 
-  // ইনিশিয়াল ডাটা সেটআপ (পোস্টম্যান রেসপন্সের সাথে ম্যাচ করে)
   useEffect(() => {
-    if (initialImages && initialImages.length > 0) {
-      const main = initialImages.find((img) => img.is_main === true)
-      const subs = initialImages.filter((img) => img.is_main === false)
-
-      if (main) setMainImage(main.image_url)
-      if (subs) {
-        setSubImages(subs) // এখানে সম্পূর্ণ অবজেক্ট (with id, public_id) স্টোর হচ্ছে
-        setDeletedSubPublicIds([]) // নতুন প্রপ্স/ডাটা আসলে ট্র্যাকিং স্টেট রিসেট করে দিচ্ছি
-      }
-    }
+    const cover = initialImages.find((image) => image.is_main)
+    setMainImage(cover || null)
+    setMainFile(null)
+    setMainMetadata(getMetadata(cover))
+    setSubImages(
+      initialImages
+        .filter((image) => !image.is_main)
+        .map((image) => ({ ...image, ...getMetadata(image) })),
+    )
+    setDeletedSubPublicIds([])
   }, [initialImages])
 
-  // ২. মেইন ইমেজ চেঞ্জ হ্যান্ডলার
-  const handleMainImageChange = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      setMainImage(file) // সরাসরি ফাইল অবজেক্ট সেভ করছি
-    }
+  const previews = useMemo(() => {
+    const files = [
+      ...(mainFile ? [mainFile] : []),
+      ...subImages.filter((image) => image.file).map((image) => image.file),
+    ]
+    return new Map(files.map((file) => [file, URL.createObjectURL(file)]))
+  }, [mainFile, subImages])
+
+  useEffect(
+    () => () => previews.forEach((url) => URL.revokeObjectURL(url)),
+    [previews],
+  )
+
+  const setSubImageMetadata = (index, metadata) => {
+    setSubImages((current) =>
+      current.map((image, imageIndex) =>
+        imageIndex === index ? { ...image, ...metadata } : image,
+      ),
+    )
   }
 
-  // ৩. সাব ইমেজ মাল্টিপল অ্যাড হ্যান্ডলার
-  const handleSubImagesChange = (e) => {
-    const files = Array.from(e.target.files)
-
-    // ম্যাক্সিমাম ৩ টা সাব-ইমেজ রেস্ট্রিকশন UI সেফটির জন্য
+  const addSubImages = (event) => {
+    const files = Array.from(event.target.files || [])
+    event.target.value = ''
     if (subImages.length + files.length > 3) {
-      alert('Maximum 3 gallery images are allowed!')
+      toast.error('You can keep up to 3 gallery images.')
       return
     }
-    setSubImages([...subImages, ...files])
+    setSubImages((current) => [
+      ...current,
+      ...files.map((file, index) => ({
+        file,
+        option_name: '',
+        option_value: '',
+        sort_order: current.length + index + 1,
+      })),
+    ])
   }
 
-  // ৪. 💡 সাব ইমেজ রিমুভ হ্যান্ডলার (মডিফাইড প্রোডাকশন লজিক)
-  const removeSubImage = (indexToRemove) => {
-    const imageTarget = subImages[indexToRemove]
+  const removeSubImage = (index) => {
+    const image = subImages[index]
+    if (!image.file && image.public_id) {
+      setDeletedSubPublicIds((current) => [...current, image.public_id])
+    }
+    setSubImages((current) =>
+      current.filter((_, imageIndex) => imageIndex !== index),
+    )
+  }
 
-    // যদি ইমেজটি ডেটাবেজের ওল্ড ইমেজ হয় (মানে File অবজেক্ট না), তবে এর public_id ট্র্যাকিং স্টেটে পুশ করো
-    if (!(imageTarget instanceof File) && imageTarget?.public_id) {
-      setDeletedSubPublicIds((prev) => [...prev, imageTarget.public_id])
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    const metadataToValidate = [mainMetadata, ...subImages]
+    if (metadataToValidate.some((metadata) => !isValidMetadata(metadata))) {
+      toast.error(
+        'Each image attribute must have both a name and value, and sort order must be a non-negative whole number.',
+      )
+      return
     }
 
-    setSubImages(subImages.filter((_, idx) => idx !== indexToRemove))
-  }
+    const imageUpdates = []
+    if (mainImage && !mainFile) {
+      const current = getMetadata(mainImage)
+      if (
+        current.option_name !== mainMetadata.option_name ||
+        current.option_value !== mainMetadata.option_value ||
+        Number(current.sort_order) !== Number(mainMetadata.sort_order)
+      ) {
+        imageUpdates.push({ id: mainImage.id, ...mainMetadata })
+      }
+    }
+    subImages.forEach((image) => {
+      if (image.file) return
+      const original = initialImages.find((item) => item.id === image.id)
+      if (
+        original &&
+        (String(original.option_name || '') !== image.option_name ||
+          String(original.option_value || '') !== image.option_value ||
+          Number(original.sort_order ?? 0) !== Number(image.sort_order))
+      ) {
+        imageUpdates.push({
+          id: image.id,
+          option_name: image.option_name,
+          option_value: image.option_value,
+          sort_order: Number(image.sort_order),
+        })
+      }
+    })
 
-  // ৫. ফর্ম সাবমিট এবং ডাইনামিক FormData প্রিপারেশন
-  const handleSubmit = (e) => {
-    e.preventDefault()
+    const newSubImages = subImages.filter((image) => image.file)
+    const hasChanges =
+      Boolean(mainFile) ||
+      newSubImages.length > 0 ||
+      deletedSubPublicIds.length > 0 ||
+      imageUpdates.length > 0
+    if (!hasChanges) {
+      toast('No image changes to save.')
+      return
+    }
 
     const formData = new FormData()
-    let hasChanges = false
-
-    // ক) মেইন ইমেজ চেঞ্জ চেক
-    if (mainImage && typeof mainImage !== 'string') {
-      formData.append('mainImage', mainImage)
-      hasChanges = true
+    if (mainFile) {
+      formData.append('mainImage', mainFile)
+      formData.append('mainImageMetadata', JSON.stringify(mainMetadata))
     }
+    newSubImages.forEach((image) => formData.append('subImages', image.file))
+    formData.append(
+      'subImagesMetadata',
+      JSON.stringify(
+        newSubImages.map((image) => ({
+          option_name: image.option_name || null,
+          option_value: image.option_value || null,
+          sort_order: Number(image.sort_order),
+        })),
+      ),
+    )
+    formData.append(
+      'deletedSubPublicIds',
+      JSON.stringify(deletedSubPublicIds),
+    )
+    formData.append('imageUpdates', JSON.stringify(imageUpdates))
 
-    // খ) সাব ইমেজ চেঞ্জ চেক (নতুন ফাইল ফিল্টার)
-    const newSubFiles = subImages.filter((img) => img instanceof File)
-    if (newSubFiles.length > 0) {
-      newSubFiles.forEach((file) => {
-        formData.append('subImages', file)
-      })
-      hasChanges = true
-    }
-
-    // গ) 💡 ওল্ড সাব-ইমেজ ডিলিট ট্র্যাকিং চেক
-    if (deletedSubPublicIds.length > 0) {
-      formData.append(
-        'deletedSubPublicIds',
-        JSON.stringify(deletedSubPublicIds),
-      )
-      hasChanges = true
-    }
-
-    // ব্যাকএন্ড কন্ডিশন গার্ডিং: যদি ইউজার কোন চেঞ্জই না করে
-    if (!hasChanges) {
-      alert('No changes detected to update.')
-      return
-    }
-
-    updateImages({
-      slug: productSlug,
-      formData,
-    })
-  }
-
-  // হেল্পার ফাংশন: মিক্সড ইমেজ টাইপ প্রিভিউ জেনারেটর
-  const renderImagePreview = (imgData) => {
-    if (imgData instanceof File) {
-      return URL.createObjectURL(imgData) // নতুন সিলেক্টেড লোকাল ফাইল
-    }
-    return imgData?.image_url || imgData // ডাটাবেজ থেকে আসা ওল্ড ক্লাউডিনারি ইউআরএল
+    updateImages({ slug: productSlug, formData })
   }
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-6">
-      <div className="flex items-center justify-between border-b pb-4">
-        <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-          <ImageIcon size={22} className="text-blue-600" />
-          <span>Media Gallery Management</span>
-        </h3>
+    <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-5 flex items-start gap-3 border-b border-gray-100 pb-4">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+          <ImageIcon size={20} />
+        </span>
+        <div>
+          <h2 className="text-lg font-bold text-gray-900">Product images</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Set image order and link images to a dynamic attribute value.
+          </p>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* মেইন ডিসপ্লে ইমেজ সেকশন */}
-        <div>
-          <p className="text-xs font-bold text-gray-400 uppercase mb-2 tracking-wider">
-            Main Display Image (Cover)
-          </p>
-          <label className="border-2 border-dashed border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer hover:bg-blue-50/40 hover:border-blue-400 transition-all min-h-[160px] relative overflow-hidden group">
-            <input
-              type="file"
-              className="hidden"
-              onChange={handleMainImageChange}
-              accept="image/*"
-            />
-            {mainImage ? (
-              <div className="relative w-full h-full">
-                <img
-                  src={
-                    typeof mainImage === 'string'
-                      ? mainImage
-                      : URL.createObjectURL(mainImage)
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <article className="rounded-xl border border-gray-200 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-gray-900">Main image</h3>
+              <p className="mt-1 text-xs text-gray-500">
+                Exactly one cover image stays designated as main.
+              </p>
+            </div>
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 text-sm font-semibold text-gray-700 transition hover:border-blue-600 hover:text-blue-600">
+              <Upload size={16} />
+              {mainImage || mainFile ? 'Replace cover' : 'Choose cover'}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (file) setMainFile(file)
+                  event.target.value = ''
+                }}
+              />
+            </label>
+          </div>
+          {(mainFile || mainImage) && (
+            <div className="grid gap-4 sm:grid-cols-[112px_1fr]">
+              <img
+                src={mainFile ? previews.get(mainFile) : mainImage.image_url}
+                alt="Main product"
+                className="aspect-square w-full rounded-xl bg-gray-50 object-cover"
+              />
+              <div className="space-y-3">
+                <ImageAttributeFields
+                  idPrefix="edit-main-image"
+                  variants={variants}
+                  optionName={mainMetadata.option_name}
+                  optionValue={mainMetadata.option_value}
+                  onChange={(metadata) =>
+                    setMainMetadata((current) => ({ ...current, ...metadata }))
                   }
-                  className="h-40 w-full object-cover rounded-xl"
-                  alt="Main Product Display"
                 />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white font-bold text-xs transition-opacity rounded-xl">
-                  Change Main Cover
-                </div>
-                <span className="absolute top-2 left-2 bg-green-500 text-[10px] text-white px-2.5 py-1 rounded-md font-bold uppercase tracking-wider shadow-sm">
-                  Live Main
-                </span>
-              </div>
-            ) : (
-              <div className="text-center text-gray-400">
-                <Upload
-                  className="mx-auto mb-2 text-blue-500 animate-pulse"
-                  size={28}
-                />
-                <p className="text-xs font-bold uppercase tracking-wide">
-                  Upload Product Cover
-                </p>
-              </div>
-            )}
-          </label>
-        </div>
-
-        {/* গ্যালারি সাব-ইমেজ সেকশন */}
-        <div>
-          <p className="text-xs font-bold text-gray-400 uppercase mb-2 tracking-wider">
-            Gallery Images (Max-3)
-          </p>
-          <div className="grid grid-cols-3 gap-3">
-            {/* এক্সিস্টিং এবং নতুন সব সাব-ইমেজ লুপ */}
-            {subImages.map((img, i) => (
-              <div
-                // 💡 ইনডেক্সের বদলে ডেটাবেজের রিয়েল ইউনিক আইডি ব্যবহার করা হলো সেফ রেন্ডারিং ও বাফারিং এড়ানোর জন্য
-                key={img instanceof File ? `new-file-${i}` : img.id}
-                className="aspect-square rounded-xl relative overflow-hidden group border border-gray-200 shadow-2xs"
-              >
-                <img
-                  src={renderImagePreview(img)}
-                  className="w-full h-full object-cover"
-                  alt="Product Gallery Sub"
-                />
-
-                {/* হোভার করলে ডিলিট বাটন আসবে */}
-                <button
-                  type="button"
-                  onClick={() => removeSubImage(i)}
-                  className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity duration-150"
-                >
-                  <X
-                    size={20}
-                    className="bg-red-600 p-1 rounded-full hover:scale-110 transition-transform"
+                <div className="max-w-[180px]">
+                  <label
+                    htmlFor="main-image-sort-order"
+                    className="mb-1.5 block text-xs font-semibold text-gray-600"
+                  >
+                    Sort order
+                  </label>
+                  <input
+                    id="main-image-sort-order"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={mainMetadata.sort_order}
+                    onChange={(event) =>
+                      setMainMetadata((current) => ({
+                        ...current,
+                        sort_order: event.target.value,
+                      }))
+                    }
+                    className={fieldClassName}
                   />
-                </button>
-
-                {/* যদি ইমেজটি ডাটাবেজের পুরানো ইমেজ হয় তবে একটা ইন্ডিকেটর ব্যাজ */}
-                {!(img instanceof File) && (
-                  <span className="absolute bottom-1 right-1 bg-gray-800/80 text-[8px] text-white px-1.5 py-0.5 rounded font-medium">
-                    Cloud
-                  </span>
-                )}
+                </div>
               </div>
-            ))}
+            </div>
+          )}
+        </article>
 
-            {/* যদি ৩টার কম সাব-ইমেজ থাকে তবেই শুধু নতুন আপলোড এর প্লাস BOX দেখাবে */}
+        <article className="rounded-xl border border-gray-200 p-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-gray-900">Gallery images</h3>
+              <p className="mt-1 text-xs text-gray-500">
+                {subImages.length} of 3 images
+              </p>
+            </div>
             {subImages.length < 3 && (
-              <label className="aspect-square border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/20 transition-colors">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700">
+                <Plus size={16} />
+                Add images
                 <input
                   type="file"
-                  className="hidden"
-                  multiple
                   accept="image/*"
-                  onChange={handleSubImagesChange}
+                  multiple
+                  className="sr-only"
+                  onChange={addSubImages}
                 />
-                <Plus className="text-gray-400" size={24} />
-                <span className="text-[10px] font-bold text-gray-400 uppercase mt-1">
-                  Add Image
-                </span>
               </label>
             )}
           </div>
-        </div>
 
-        {/* অ্যাকশন বাটন */}
-        <div className="flex justify-end pt-2 border-t">
+          {subImages.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
+              No gallery images yet.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {subImages.map((image, index) => (
+                <article
+                  key={image.id || `${image.file.name}-${index}`}
+                  className="grid gap-3 rounded-xl border border-gray-100 bg-gray-50/60 p-3 sm:grid-cols-[88px_1fr_44px]"
+                >
+                  <img
+                    src={image.file ? previews.get(image.file) : image.image_url}
+                    alt={`Product gallery ${index + 1}`}
+                    className="aspect-square w-full rounded-lg bg-white object-cover"
+                  />
+                  <div className="space-y-3">
+                    <p className="truncate text-sm font-semibold text-gray-800">
+                      {image.file?.name || `Gallery image ${index + 1}`}
+                    </p>
+                    <ImageAttributeFields
+                      idPrefix={`edit-gallery-image-${index}`}
+                      variants={variants}
+                      optionName={image.option_name}
+                      optionValue={image.option_value}
+                      onChange={(metadata) =>
+                        setSubImageMetadata(index, metadata)
+                      }
+                    />
+                    <div className="max-w-[180px]">
+                      <label
+                        htmlFor={`gallery-sort-order-${index}`}
+                        className="mb-1.5 block text-xs font-semibold text-gray-600"
+                      >
+                        Sort order
+                      </label>
+                      <input
+                        id={`gallery-sort-order-${index}`}
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={image.sort_order}
+                        onChange={(event) =>
+                          setSubImageMetadata(index, {
+                            sort_order: event.target.value,
+                          })
+                        }
+                        className={fieldClassName}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeSubImage(index)}
+                    aria-label={`Remove gallery image ${index + 1}`}
+                    className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:justify-self-end"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </article>
+
+        <div className="flex justify-end border-t border-gray-100 pt-4">
           <button
             type="submit"
             disabled={isPending}
-            className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-blue-700 shadow-md active:scale-95 transition-all disabled:bg-gray-400 w-full justify-center md:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-70 sm:w-auto"
           >
-            {isPending ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-              </>
-            ) : (
-              <>
-                <Save size={16} />
-                <span>Update Media Info</span>
-              </>
-            )}
+            <Save size={17} />
+            {isPending ? 'Saving images…' : 'Save image changes'}
           </button>
         </div>
       </form>
-    </div>
+    </section>
   )
 }
 
