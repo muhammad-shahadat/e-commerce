@@ -346,8 +346,10 @@ const Settings = () => {
             disabled={updateSettings.isPending}
             className="border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
           >
-            <RotateCcw size={17} aria-hidden="true" />
-            Reset changes
+            <span className="flex items-center gap-2">
+              <RotateCcw size={17} aria-hidden="true" />
+              Reset changes
+            </span>
           </LoadingButton>
           <LoadingButton
             type="submit"
@@ -355,8 +357,10 @@ const Settings = () => {
             loadingText="Saving settings"
             className="bg-blue-600 text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
-            <Save size={17} aria-hidden="true" />
-            Save settings
+            <span className="flex items-center gap-2">
+              <Save size={17} aria-hidden="true" />
+              Save settings
+            </span>
           </LoadingButton>
         </div>
       </form>

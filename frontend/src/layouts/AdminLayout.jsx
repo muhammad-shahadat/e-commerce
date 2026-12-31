@@ -26,7 +26,7 @@ const AdminLayout = () => {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="fixed inset-0 flex overflow-hidden bg-gray-50">
       <Sidebar
         isMobileMenuOpen={isMenuOpen}
         setIsMobileMenuOpen={setIsMenuOpen}
