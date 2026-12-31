@@ -1,41 +1,24 @@
+import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
-const NewsLetter = () => {
-    return (
-        <section className="w-full px-6 md:px-16 lg:px-24 py-16">
-            <div className="max-w-5xl mx-auto py-16 md:py-24 px-6 rounded-3xl bg-gradient-to-b from-[#fde1ff] via-[#fde1ff]/50 to-transparent flex flex-col items-center text-center gap-6 md:gap-8 shadow-sm">
-                
-                {/* --- Text Content --- */}
-                <div className="space-y-4">
-                    <h2 className="text-3xl md:text-5xl lg:text-6xl font-bold text-gray-800 tracking-tight">
-                        Get Exclusive Offers On Your Email
-                    </h2>
-                    <p className="text-gray-600 text-base md:text-xl font-medium uppercase tracking-wide">
-                        Subscribe to our newsletter and stay updated
-                    </p>
-                </div>
+const NewsLetter = () => (
+  <section className="px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+    <div className="mx-auto max-w-5xl rounded-2xl border border-gray-100 bg-gray-50 px-6 py-10 text-center sm:rounded-3xl sm:px-10 sm:py-14">
+      <p className="text-sm font-semibold text-blue-600">Stay in the know</p>
+      <h2 className="mx-auto mt-2 max-w-2xl text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+        Your next favorite is just around the corner.
+      </h2>
+      <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-gray-500 sm:text-base">
+        Browse the latest arrivals and find something made for your everyday.
+      </p>
+      <Link
+        to="/shop?sort=new"
+        className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+      >
+        Browse new arrivals <ArrowRight size={17} />
+      </Link>
+    </div>
+  </section>
+)
 
-                {/* --- Input Group --- */}
-                <div className="relative w-full max-w-2xl mt-4">
-                    <div className="flex flex-col sm:flex-row items-center bg-white p-1.5 rounded-2xl sm:rounded-full border border-gray-200 shadow-inner focus-within:border-indigo-400 transition-all duration-300">
-                        <input 
-                            type="email" 
-                            placeholder="Enter Your Email Address" 
-                            className="w-full bg-transparent px-6 py-4 text-gray-700 outline-none placeholder:text-gray-400 text-base md:text-lg"
-                        />
-                        <button className="w-full sm:w-auto px-10 py-4 bg-[#ff4433] hover:bg-[#e63b2a] text-white font-bold rounded-xl sm:rounded-full transition-all duration-300 transform active:scale-95 shadow-md whitespace-nowrap cursor-pointer">
-                            Subscribe
-                        </button>
-                    </div>
-                    {/*a small decorative element*/}
-                    <div className="absolute -z-10 -bottom-4 -right-4 w-24 h-24 bg-indigo-100 rounded-full blur-2xl opacity-50"></div>
-                </div>
-
-                <p className="text-xs text-gray-400 mt-2">
-                    We respect your privacy. Unsubscribe at any time.
-                </p>
-            </div>
-        </section>
-    );
-}
-
-export default NewsLetter;
+export default NewsLetter

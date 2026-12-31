@@ -1,40 +1,36 @@
+import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import bannerImage from '../../assets/banner-image-1.jpg'
 
-const Offer = () => {
-  return (
-    <section className="w-full px-6 md:px-16 lg:px-24 py-12">
-      <div className="max-w-7xl mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#fde2ff] to-[#e1ffea22] flex flex-col md:flex-row items-center justify-between">
-        {/* --- Left Content --- */}
-        <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left p-8 md:p-16 lg:p-24 space-y-4 md:space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-4xl md:text-5xl lg:text-7xl font-bold text-gray-900 leading-tight">
-              Exclusive
-            </h2>
-            <h2 className="text-4xl md:text-5xl lg:text-7xl font-bold text-gray-900 leading-tight">
-              Offers For You
-            </h2>
-          </div>
-
-          <p className="text-gray-700 text-sm md:text-lg lg:text-xl font-semibold tracking-wider uppercase">
-            Only on best sellers products
-          </p>
-
-          <button className="mt-4 md:mt-8 px-8 md:px-12 py-3 md:py-4 bg-[#ff2355] text-white text-base md:text-lg font-bold rounded-full shadow-lg hover:bg-[#e61e4d] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer">
-            Check Now
-          </button>
-        </div>
-
-        {/* --- Right Image --- */}
-        <div className="flex-1 flex justify-center md:justify-end items-end p-6 md:p-0">
-          <img
-            src={bannerImage}
-            alt="Special Offer Banner"
-            className="w-[250px] sm:w-[300px] md:w-[400px] lg:w-[450px] h-auto object-contain drop-shadow-[-20px_20px_30px_rgba(0,0,0,0.1)] hover:translate-y-[-10px] transition-transform duration-500"
-          />
-        </div>
+const Offer = () => (
+  <section className="px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto flex max-w-7xl flex-col-reverse items-center justify-between overflow-hidden rounded-2xl border border-gray-100 bg-gradient-to-br from-blue-50 to-gray-50 sm:rounded-3xl md:flex-row">
+      <div className="flex flex-1 flex-col items-center px-6 py-9 text-center md:items-start md:px-10 md:text-left lg:px-14">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">
+          A little something special
+        </p>
+        <h2 className="mt-3 max-w-lg text-3xl font-bold leading-tight tracking-tight text-gray-900 sm:text-4xl">
+          Good finds. Better everyday.
+        </h2>
+        <p className="mt-3 max-w-md text-sm leading-6 text-gray-600 sm:text-base">
+          Take a look through the collection and find a new favorite.
+        </p>
+        <Link
+          to="/shop?sort=popular"
+          className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          Explore popular picks <ArrowRight size={17} />
+        </Link>
       </div>
-    </section>
-  )
-}
+      <div className="flex min-h-56 flex-1 items-center justify-center px-5 pt-6 md:min-h-[320px] md:justify-end md:pt-0">
+        <img
+          src={bannerImage}
+          alt="Featured items from the collection"
+          className="max-h-[270px] w-auto max-w-full object-contain md:max-h-[340px]"
+        />
+      </div>
+    </div>
+  </section>
+)
 
 export default Offer

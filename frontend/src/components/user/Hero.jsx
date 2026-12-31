@@ -1,7 +1,7 @@
-import React from 'react'
 import { Swiper, SwiperSlide } from 'swiper/react'
-import { Autoplay, Pagination, EffectFade } from 'swiper/modules'
-import { ArrowRight, LayoutDashboard } from 'lucide-react'
+import { Autoplay, EffectFade, Pagination } from 'swiper/modules'
+import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import 'swiper/css'
 import 'swiper/css/pagination'
@@ -11,142 +11,97 @@ import heroImage1 from '../../assets/header_headphone_image.png'
 import heroImage2 from '../../assets/header_playstation_image.png'
 import heroImage3 from '../../assets/header_macbook_image.png'
 
-const Hero = () => {
-  const slides = [
-    {
-      id: 1,
-      title: 'Experience Pure Sound - Your Perfect Headphones Awaits!',
-      offer: 'Limited Time Offer 30% Off',
-      button1: 'Buy now',
-      button2: 'Find more',
-      image: heroImage1,
-      bgColor: 'from-[#F3F5F9] to-[#E2E8F0]',
-      accentColor: 'text-orange-600',
-      btnColor: 'bg-orange-600 hover:bg-orange-700',
-    },
-    {
-      id: 2,
-      title: 'Next-Level Gaming Starts Here - Discover PlayStation 5 Today!',
-      offer: 'Hurry up only few lefts!',
-      button1: 'Shop Now',
-      button2: 'Explore Deals',
-      image: heroImage2,
-      bgColor: 'from-[#E6E9F2] to-[#D1D5DB]',
-      accentColor: 'text-blue-600',
-      btnColor: 'bg-blue-600 hover:bg-blue-700',
-    },
-    {
-      id: 3,
-      title: 'Power Meets Elegance - Apple MacBook Pro is Here for you!',
-      offer: 'Exclusive Deal 40% Off',
-      button1: 'Order Now',
-      button2: 'Learn More',
-      image: heroImage3,
-      bgColor: 'from-[#F8FAFC] to-[#F1F5F9]',
-      accentColor: 'text-indigo-600',
-      btnColor: 'bg-indigo-600 hover:bg-indigo-700',
-    },
-  ]
+const slides = [
+  {
+    id: 'sound',
+    eyebrow: 'Find your everyday favorite',
+    title: 'A little more joy in every day.',
+    description: 'Explore thoughtful essentials picked for the way you live.',
+    image: heroImage1,
+    alt: 'Over-ear headphones',
+    background: 'from-gray-50 to-blue-50',
+  },
+  {
+    id: 'play',
+    eyebrow: 'Made for your downtime',
+    title: 'Make room for a little play.',
+    description: 'Discover the latest finds and bring home something special.',
+    image: heroImage2,
+    alt: 'A home gaming console',
+    background: 'from-gray-50 to-indigo-50',
+  },
+  {
+    id: 'create',
+    eyebrow: 'New season, new ideas',
+    title: 'Find something worth keeping.',
+    description: 'Browse the collection and uncover your next daily favorite.',
+    image: heroImage3,
+    alt: 'A laptop computer',
+    background: 'from-gray-50 to-slate-100',
+  },
+]
 
-  return (
-    // Set max-width and mx-auto to center content on large screens (1440px limit)
-    <section className="relative w-full max-w-[1440px] mx-auto px-4 md:px-8 lg:px-10 py-4">
-      {/* ─── ADMIN DASHBOARD BUTTON ─────────────────────────────────── */}
-      {/* This button will stay at the top-right of the hero section without interfering with the slider. */}
-      <div className="absolute top-8 right-8 md:right-12 lg:right-14 z-20">
-        <a
-          href={`${import.meta.env.VITE_ADMIN_SITE_URL || 'http://localhost:5173/admin'}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 bg-slate-900/90 text-white hover:bg-slate-900 border border-slate-800/50 backdrop-blur-sm font-bold rounded-xl transition-all shadow-lg active:scale-95 text-xs sm:text-sm whitespace-nowrap group cursor-pointer"
-        >
-          <LayoutDashboard
-            size={16}
-            className="text-indigo-400 group-hover:rotate-6 transition-transform"
-          />
-          <span>Go to Admin Dashboard</span>
-        </a>
-      </div>
-      {/* ────────────────────────────────────────────────────────────── */}
-
-      <Swiper
-        spaceBetween={0}
-        effect={'fade'}
-        loop={true}
-        centeredSlides={true}
-        autoplay={{
-          delay: 5000,
-          disableOnInteraction: false,
-        }}
-        pagination={{
-          clickable: true,
-          dynamicBullets: true,
-        }}
-        modules={[Autoplay, Pagination, EffectFade]}
-        className="mySwiper rounded-3xl overflow-hidden shadow-xl"
-      >
-        {slides.map((slide) => (
-          <SwiperSlide key={slide.id}>
-            {/* Reduced vertical padding (py-12 md:py-16) to keep content within viewport */}
-            <div
-              className={`flex flex-col-reverse md:flex-row items-center justify-between px-6 md:px-12 lg:px-16 py-12 md:py-16 bg-gradient-to-br ${slide.bgColor} min-h-[450px] md:min-h-[500px] transition-all duration-1000`}
-            >
-              {/* --- Left Content: Text and CTA Buttons --- */}
-              <div className="flex-1 space-y-4 text-center md:text-left mt-8 md:mt-0">
-                <p
-                  className={`text-xs md:text-sm font-bold tracking-widest uppercase ${slide.accentColor}`}
+const Hero = () => (
+  <section className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+    <Swiper
+      spaceBetween={0}
+      effect="fade"
+      loop
+      autoplay={{ delay: 5000, disableOnInteraction: false }}
+      pagination={{ clickable: true }}
+      modules={[Autoplay, Pagination, EffectFade]}
+      className="home-hero overflow-hidden rounded-2xl border border-gray-100 shadow-sm sm:rounded-3xl"
+    >
+      {slides.map((slide) => (
+        <SwiperSlide key={slide.id}>
+          <div
+            className={`flex min-h-[430px] flex-col-reverse items-center justify-between gap-5 bg-gradient-to-br ${slide.background} px-6 py-9 sm:px-10 md:min-h-[450px] md:flex-row md:px-12 lg:px-16`}
+          >
+            <div className="w-full max-w-xl text-center md:text-left">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600 sm:text-sm">
+                {slide.eyebrow}
+              </p>
+              <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-gray-900 sm:text-4xl lg:text-[44px]">
+                {slide.title}
+              </h1>
+              <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-gray-600 sm:text-base md:mx-0">
+                {slide.description}
+              </p>
+              <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row md:justify-start">
+                <Link
+                  to="/shop"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto"
                 >
-                  {slide.offer}
-                </p>
-
-                {/* Adjusted heading sizes for better responsiveness on laptops */}
-                <h1 className="max-w-md lg:max-w-lg text-2xl md:text-4xl lg:text-5xl font-black text-gray-900 leading-tight">
-                  {slide.title}
-                </h1>
-
-                <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 pt-2">
-                  <button
-                    className={`px-8 py-3 ${slide.btnColor} text-white font-bold rounded-xl transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-md cursor-pointer text-sm md:text-base`}
-                  >
-                    {slide.button1}
-                  </button>
-
-                  <button className="group flex items-center gap-2 px-4 py-3 font-bold text-gray-700 hover:text-gray-900 transition-all cursor-pointer text-sm md:text-base">
-                    {slide.button2}
-                    <ArrowRight
-                      className="group-hover:translate-x-1 transition-transform text-gray-400"
-                      size={18}
-                    />
-                  </button>
-                </div>
-              </div>
-
-              {/* --- Right Content: Product Image --- */}
-              <div className="flex-1 flex items-center justify-center">
-                <div className="relative group">
-                  <div className="absolute inset-0 bg-white/20 blur-3xl rounded-full"></div>
-
-                  {/* Image size constraints (max-h-[300px] to max-h-[400px]) for laptop screen compatibility */}
-                  <img
-                    src={slide.image}
-                    alt={slide.title}
-                    className="relative z-10 w-auto h-auto max-w-[200px] md:max-w-[350px] lg:max-w-[420px] max-h-[300px] md:max-h-[400px] object-contain drop-shadow-xl hover:scale-105 transition-transform duration-700"
-                  />
-                </div>
+                  Explore the collection <ArrowRight size={17} />
+                </Link>
+                <Link
+                  to="/shop?sort=new"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 text-sm font-semibold text-gray-700 transition hover:bg-white/70 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto"
+                >
+                  See new arrivals
+                </Link>
               </div>
             </div>
-          </SwiperSlide>
-        ))}
-      </Swiper>
 
-      <style>{`
-        .swiper-pagination-bullet-active {
-          background: #1e293b !important;
-          width: 20px !important;
-        }
-      `}</style>
-    </section>
-  )
-}
+            <div className="flex w-full flex-1 items-center justify-center">
+              <img
+                src={slide.image}
+                alt={slide.alt}
+                className="h-[190px] max-w-full object-contain drop-shadow-lg sm:h-[230px] md:h-[300px] lg:h-[340px]"
+              />
+            </div>
+          </div>
+        </SwiperSlide>
+      ))}
+    </Swiper>
+    <style>{`
+      .home-hero .swiper-pagination-bullet-active {
+        width: 20px;
+        border-radius: 9999px;
+        background: #2563eb;
+      }
+    `}</style>
+  </section>
+)
 
 export default Hero

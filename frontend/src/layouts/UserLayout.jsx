@@ -1,18 +1,16 @@
-import React from 'react'
 import Header from '../components/user/Header'
 import Footer from '../components/user/Footer'
 import { Outlet } from 'react-router-dom'
 
 const UserLayout = () => {
   return (
-    <>
+    <div className="flex min-h-screen flex-col bg-white text-gray-900">
       <Header />
-      <main>
-        {/* রুট অনুযায়ী পরিবর্তনশীল চাইল্ড পেজগুলো এখানে রেন্ডার হবে */}
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />
-    </>
+    </div>
   )
 }
 
