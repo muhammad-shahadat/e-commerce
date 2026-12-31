@@ -21,8 +21,8 @@ import OrderTracking from './pages/user/OrderTracking'
 import Shop from './pages/user/Shop'
 import ProductList from './pages/admin/ProductList'
 import ProductEditPage from './pages/admin/ProductEditPage'
-import UiDemo from './pages/shared/UiDemo'
 import PageProgress from './components/shared/PageProgress'
+import NotFound from './pages/shared/NotFound'
 
 function App() {
     // 👈 UI Store থেকে সার্ভার লোডিং স্টেট এবং সেট করার ফাংশন নিয়ে আসলাম
@@ -30,11 +30,6 @@ function App() {
     const { pathname } = useLocation()
 
     useEffect(() => {
-        if (pathname === '/ui-demo') {
-            setServerLoading(false)
-            return
-        }
-
         const wakeupServer = async () => {
             try {
                 // 💡 আপনার ব্যাকএন্ডের হেলথ চেক রুট বা মেইন রুট (Render-এর URL)
@@ -69,7 +64,6 @@ function App() {
             <ScrollToTop />
 
             <Routes>
-                <Route path="/ui-demo" element={<UiDemo />} />
                 <Route path="/admin/login" element={<Login />} />
 
                 {/* ─── CUSTOMER ROUTES ────────────────────────────────────── */}
@@ -96,6 +90,7 @@ function App() {
                         element={<CreateCategory />}
                     />
                 </Route>
+                <Route path="*" element={<NotFound />} />
             </Routes>
         </>
     )
