@@ -1,4 +1,4 @@
-import React from 'react'
+import { useEffect, useState } from 'react'
 import {
     Calendar,
     Loader2,
@@ -21,6 +21,23 @@ const OrderDetailModal = ({
     updateStatus,
     onTriggerPrint,
 }) => {
+    const order = activeOrderData?.order
+    const [adminNote, setAdminNote] = useState('')
+    const [courierName, setCourierName] = useState('')
+    const [courierTrackingId, setCourierTrackingId] = useState('')
+
+    useEffect(() => {
+        setAdminNote(order?.admin_note || '')
+        setCourierName(order?.courier_name || '')
+        setCourierTrackingId(order?.courier_tracking_id || '')
+    }, [
+        order?.id,
+        order?.updated_at,
+        order?.admin_note,
+        order?.courier_name,
+        order?.courier_tracking_id,
+    ])
+
     if (!isModalOpen) return null
 
     return (
@@ -33,7 +50,7 @@ const OrderDetailModal = ({
                             Order Details{' '}
                             {activeOrderData && (
                                 <span className="font-mono text-blue-600">
-                                    #{activeOrderData.order.id.slice(0, 8)}
+                                    #{order.order_number || order.id.slice(0, 8)}
                                 </span>
                             )}
                         </h2>
@@ -74,21 +91,18 @@ const OrderDetailModal = ({
                                         Process Cycle Stage
                                     </label>
 
-                                    <OrderStatusBadge
-                                        status={activeOrderData.order?.status}
-                                    />
+                                    <OrderStatusBadge status={order?.status} />
                                 </div>
 
                                 <div className="flex items-center gap-2">
                                     <select
-                                        value={activeOrderData.order.status}
+                                        value={order.status}
                                         disabled={
-                                            activeOrderData.order.status ===
-                                                'completed' || isUpdating
+                                            order.status === 'completed' || isUpdating
                                         }
                                         onChange={(e) => {
                                             updateStatus({
-                                                id: activeOrderData.order.id,
+                                                id: order.id,
                                                 status: e.target.value,
                                             })
                                         }}
@@ -182,7 +196,7 @@ const OrderDetailModal = ({
                             <div className="space-y-3">
                                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
                                     Line Items Ordered (
-                                    {activeOrderData.order.total_items})
+                                    {order.total_quantity ?? order.total_items})
                                 </h4>
                                 <div className="divide-y border rounded-xl overflow-hidden bg-white">
                                     {activeOrderData.items?.map((item) => (
@@ -190,21 +204,27 @@ const OrderDetailModal = ({
                                             key={item.item_id}
                                             className="p-3 flex gap-3 items-center hover:bg-gray-50/50 transition-all"
                                         >
-                                            <img
-                                                src={item.main_image}
-                                                alt=""
-                                                className="w-14 h-14 object-cover border rounded-lg bg-gray-50"
-                                            />
+                                            {item.main_image || item.image_url ? (
+                                                <img
+                                                    src={item.main_image || item.image_url}
+                                                    alt={item.product_title_snapshot || item.product_title || 'Product'}
+                                                    className="w-14 h-14 object-cover border rounded-lg bg-gray-50"
+                                                />
+                                            ) : (
+                                                <div className="w-14 h-14 shrink-0 border rounded-lg bg-gray-50 flex items-center justify-center text-[10px] text-gray-400">
+                                                    No image
+                                                </div>
+                                            )}
                                             <div className="flex-1 min-w-0">
                                                 <h5 className="text-sm font-semibold text-gray-900 truncate">
-                                                    {item.product_title}
+                                                    {item.product_title_snapshot || item.product_title || item.product_name || 'Product'}
                                                 </h5>
                                                 <p className="text-[11px] text-gray-400 font-mono mt-0.5">
-                                                    SKU: {item.final_sku}
+                                                    SKU: {item.sku_snapshot || item.final_sku || '—'}
                                                 </p>
                                                 <div className="flex gap-1.5 mt-1">
-                                                    {item.variant_options?.map(
-                                                        (opt) => (
+                                                    {(item.variant_options || [])
+                                                        .map((opt) => (
                                                             <span
                                                                 key={
                                                                     opt.option_name
@@ -219,8 +239,13 @@ const OrderDetailModal = ({
                                                                     opt.option_value
                                                                 }
                                                             </span>
-                                                        ),
-                                                    )}
+                                                        ))}
+                                                    {!item.variant_options?.length &&
+                                                        item.variant_label_snapshot && (
+                                                            <span className="text-[10px] text-gray-500">
+                                                                {item.variant_label_snapshot}
+                                                            </span>
+                                                        )}
                                                 </div>
                                             </div>
                                             <div className="text-right whitespace-nowrap pl-2">
@@ -243,6 +268,66 @@ const OrderDetailModal = ({
                                 </div>
                             </div>
 
+                            <form
+                                className="space-y-3 rounded-xl border bg-white p-4"
+                                onSubmit={(event) => {
+                                    event.preventDefault()
+                                    updateStatus({
+                                        id: order.id,
+                                        admin_note: adminNote,
+                                        courier_name: courierName,
+                                        courier_tracking_id: courierTrackingId,
+                                    })
+                                }}
+                            >
+                                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                                    Fulfillment &amp; Admin Notes
+                                </h4>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <label className="text-xs font-medium text-gray-600">
+                                        Courier name
+                                        <input
+                                            value={courierName}
+                                            onChange={(event) => setCourierName(event.target.value)}
+                                            maxLength={100}
+                                            className="mt-1 min-h-10 w-full rounded-lg border border-gray-200 px-3 text-sm"
+                                        />
+                                    </label>
+                                    <label className="text-xs font-medium text-gray-600">
+                                        Tracking ID
+                                        <input
+                                            value={courierTrackingId}
+                                            onChange={(event) => setCourierTrackingId(event.target.value)}
+                                            maxLength={120}
+                                            className="mt-1 min-h-10 w-full rounded-lg border border-gray-200 px-3 text-sm"
+                                        />
+                                    </label>
+                                </div>
+                                <label className="block text-xs font-medium text-gray-600">
+                                    Internal admin note
+                                    <textarea
+                                        value={adminNote}
+                                        onChange={(event) => setAdminNote(event.target.value)}
+                                        maxLength={10000}
+                                        rows={3}
+                                        className="mt-1 w-full rounded-lg border border-gray-200 p-3 text-sm"
+                                    />
+                                </label>
+                                <button
+                                    type="submit"
+                                    disabled={isUpdating}
+                                    className="min-h-10 rounded-lg bg-slate-800 px-4 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+                                >
+                                    Save fulfillment details
+                                </button>
+                                <p className="text-xs text-gray-500">
+                                    Inventory restored:{' '}
+                                    <span className="font-semibold text-gray-700">
+                                        {order.stock_restored ? 'Yes' : 'No'}
+                                    </span>
+                                </p>
+                            </form>
+
                             {/* Financial Sheet Breakdown Calculation */}
                             <div className="bg-gray-50 p-4 border rounded-xl flex justify-end">
                                 <div className="w-64 space-y-2 text-xs">
@@ -250,15 +335,7 @@ const OrderDetailModal = ({
                                         <span>Items Subtotal:</span>
                                         <span>
                                             $
-                                            {(
-                                                parseFloat(
-                                                    activeOrderData.order.total,
-                                                ) -
-                                                parseFloat(
-                                                    activeOrderData.order
-                                                        .shipping_charge,
-                                                )
-                                            ).toFixed(2)}
+                                            {parseFloat(order.subtotal ?? (Number(order.total) - Number(order.shipping_charge))).toFixed(2)}
                                         </span>
                                     </div>
                                     <div className="flex justify-between text-gray-500">
@@ -266,8 +343,7 @@ const OrderDetailModal = ({
                                         <span>
                                             $
                                             {parseFloat(
-                                                activeOrderData.order
-                                                    .shipping_charge,
+                                                order.shipping_charge,
                                             ).toFixed(2)}
                                         </span>
                                     </div>
@@ -276,7 +352,7 @@ const OrderDetailModal = ({
                                         <span>
                                             $
                                             {parseFloat(
-                                                activeOrderData.order.total,
+                                                order.total,
                                             ).toFixed(2)}
                                         </span>
                                     </div>

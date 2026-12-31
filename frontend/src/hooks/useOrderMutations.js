@@ -19,12 +19,12 @@ export const usePlaceOrder = () => {
 }
 
 // ৩. অর্ডার স্ট্যাটাস আপডেটের মিউটেশন (ক্যাশ অটো-রিফ্রেশ মেকানিজম সহ)
-export const useUpdateOrderStatus = () => {
+export const useUpdateOrder = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, status }) => {
-      const res = await api.patch(`/api/v1/orders/${id}`, { status })
+    mutationFn: async ({ id, ...orderUpdates }) => {
+      const res = await api.patch(`/api/v1/orders/${id}`, orderUpdates)
       return getApiPayload(res)
     },
     onSuccess: (data, variables) => {
@@ -32,12 +32,12 @@ export const useUpdateOrderStatus = () => {
       queryClient.invalidateQueries({ queryKey: ['orders'] })
       queryClient.invalidateQueries({ queryKey: ['order', variables.id] })
 
-      toast.success('Order Status Update Successfully!')
+      toast.success('Order updated successfully!')
     },
 
     onError: (err) => {
       toast.error(
-        err.response?.data?.message || 'Order Status Update Failed. Try again!',
+        err.response?.data?.message || 'Order update failed. Try again!',
       )
     },
   })

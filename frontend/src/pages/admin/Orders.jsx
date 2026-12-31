@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ShoppingBag } from 'lucide-react'
 
 import { useGetOrders, useGetOrder } from '../../hooks/useOrderQueries'
-import { useUpdateOrderStatus } from '../../hooks/useOrderMutations'
+import { useUpdateOrder } from '../../hooks/useOrderMutations'
 import InvoicePrint from '../../components/admin/InvoicePrint'
 import OrderFilters from '../../components/admin/orders/OrderFilters'
 import OrderTable from '../../components/admin/orders/OrderTable'
@@ -33,8 +33,7 @@ const Orders = () => {
 
     const { data: activeOrderData, isLoading: isActiveOrderLoading } =
         useGetOrder(selectedOrderId)
-    const { mutate: updateStatus, isPending: isUpdating } =
-        useUpdateOrderStatus()
+    const { mutate: updateStatus, isPending: isUpdating } = useUpdateOrder()
 
     const orders = listData?.orders || []
     const pagination = listData?.pagination || {}

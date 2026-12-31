@@ -1,5 +1,3 @@
-import React from 'react'
-
 const InvoicePrint = ({ order, items }) => {
   if (!order) return null
 
@@ -18,7 +16,7 @@ const InvoicePrint = ({ order, items }) => {
         <div className="text-right">
           <h2 className="text-xl font-bold text-gray-800">INVOICE</h2>
           <p className="text-xs text-gray-500 mt-1">
-            Order ID: #{order.id.slice(0, 8)}
+            Order ID: #{order.order_number || order.id.slice(0, 8)}
           </p>
           <p className="text-xs text-gray-500">
             Date: {new Date(order.created_at).toLocaleDateString()}
@@ -50,6 +48,7 @@ const InvoicePrint = ({ order, items }) => {
       <table className="w-full text-left border-collapse mb-8 text-xs">
         <thead>
           <tr className="border-b-2 border-gray-300 bg-gray-100">
+            <th className="py-3 px-2 font-bold">Image</th>
             <th className="py-3 px-2 font-bold">Product / Variant</th>
             <th className="py-3 px-2 font-bold">SKU</th>
             <th className="py-3 px-2 text-right font-bold">Price</th>
@@ -60,18 +59,27 @@ const InvoicePrint = ({ order, items }) => {
         <tbody>
           {items?.map((item) => (
             <tr key={item.item_id} className="border-b border-gray-200">
+              <td className="py-2 px-2">
+                {(item.main_image || item.image_url) && (
+                  <img
+                    src={item.main_image || item.image_url}
+                    alt={item.product_title_snapshot || item.product_title || 'Product'}
+                    className="h-12 w-12 object-cover border rounded"
+                  />
+                )}
+              </td>
               <td className="py-3 px-2">
                 <span className="font-medium text-gray-900">
-                  {item.product_title}
+                  {item.product_title_snapshot || item.product_title || item.product_name || 'Product'}
                 </span>
                 <div className="text-[10px] text-gray-500 mt-0.5">
                   {item.variant_options
                     ?.map((opt) => `${opt.option_name}: ${opt.option_value}`)
-                    .join(' | ')}
+                    .join(' | ') || item.variant_label_snapshot}
                 </div>
               </td>
               <td className="py-3 px-2 font-mono text-gray-600">
-                {item.final_sku}
+                {item.sku_snapshot || item.final_sku || '—'}
               </td>
               <td className="py-3 px-2 text-right">
                 ${parseFloat(item.price).toFixed(2)}
@@ -92,9 +100,7 @@ const InvoicePrint = ({ order, items }) => {
             <span>Subtotal:</span>
             <span>
               $
-              {(
-                parseFloat(order.total) - parseFloat(order.shipping_charge)
-              ).toFixed(2)}
+              {parseFloat(order.subtotal ?? (Number(order.total) - Number(order.shipping_charge))).toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between text-gray-600">

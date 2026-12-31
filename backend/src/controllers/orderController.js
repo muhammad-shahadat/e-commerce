@@ -463,9 +463,47 @@ export const handleGetOrder = async (req, res, next) => {
               oi.product_title_snapshot, oi.variant_label_snapshot,
               oi.sku_snapshot, oi.price, oi.quantity,
               (oi.price * oi.quantity) AS subtotal,
-              p.slug AS product_slug
+              p.slug AS product_slug,
+              COALESCE(oi.sku_snapshot, pv.sku) AS final_sku,
+              item_image.image_url AS main_image
        FROM order_items oi
        JOIN products p ON p.id = oi.product_id
+       LEFT JOIN product_variants pv
+         ON pv.id = oi.product_variant_id
+        AND pv.product_id = oi.product_id
+       LEFT JOIN LATERAL (
+         SELECT pi.image_url
+         FROM product_images pi
+         WHERE pi.product_id = oi.product_id
+           AND (
+             pi.product_variant_id = oi.product_variant_id
+             OR (
+               pi.option_name IS NOT NULL
+               AND EXISTS (
+                 SELECT 1
+                 FROM variant_options vo
+                 WHERE vo.product_variant_id = oi.product_variant_id
+                   AND LOWER(vo.option_name) = LOWER(pi.option_name)
+                   AND LOWER(vo.option_value) = LOWER(pi.option_value)
+               )
+             )
+             OR (
+               pi.product_variant_id IS NULL
+               AND pi.option_name IS NULL
+               AND pi.option_value IS NULL
+             )
+           )
+         ORDER BY
+           CASE
+             WHEN pi.product_variant_id = oi.product_variant_id THEN 0
+             WHEN pi.option_name IS NOT NULL THEN 1
+             ELSE 2
+           END,
+           pi.is_main DESC,
+           pi.sort_order,
+           pi.created_at
+         LIMIT 1
+       ) item_image ON TRUE
        WHERE oi.order_id = $1
        ORDER BY oi.id`,
       [id],

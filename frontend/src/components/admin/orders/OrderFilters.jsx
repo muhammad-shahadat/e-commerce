@@ -1,4 +1,3 @@
-import React from 'react'
 import { Search } from 'lucide-react'
 
 const STATUS_OPTIONS = [
@@ -29,7 +28,7 @@ const OrderFilters = ({
                 />
                 <input
                     type="text"
-                    placeholder="Search Customer name, email, phone..."
+                    placeholder="Search order number, customer, phone, tracking ID..."
                     value={searchQuery}
                     onChange={(e) => {
                         setSearchQuery(e.target.value)
