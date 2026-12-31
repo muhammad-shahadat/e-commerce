@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, ShoppingBag } from 'lucide-react'
 
 import { getApiErrorMessage } from '../../api/api'
 import LoadingButton from '../../components/shared/LoadingButton'
-import { useAdminLogin } from '../../hooks/useAuthQueries'
+import { useAdminLogin, useGetAdmin } from '../../hooks/useAuthQueries'
 
 const Login = () => {
   const [identifier, setIdentifier] = useState('')
@@ -12,7 +12,13 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const location = useLocation()
   const loginMutation = useAdminLogin()
+  const { data: admin, isPending: isCheckingSession } = useGetAdmin()
+
+  if (admin) {
+    return <Navigate to="/admin" replace />
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -20,7 +26,8 @@ const Login = () => {
 
     try {
       await loginMutation.mutateAsync({ identifier, password })
-      navigate('/admin')
+      const requestedPath = location.state?.from
+      navigate(requestedPath && requestedPath.startsWith('/admin') ? requestedPath : '/admin', { replace: true })
     } catch (loginError) {
       setError(getApiErrorMessage(loginError))
     }
@@ -50,7 +57,8 @@ const Login = () => {
               required
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
-              className="h-11 w-full rounded-xl border border-gray-200 px-4 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              disabled={isCheckingSession}
+              className="h-11 w-full rounded-xl border border-gray-200 px-4 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
             />
           </div>
 
@@ -68,7 +76,8 @@ const Login = () => {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="h-11 w-full rounded-xl border border-gray-200 pl-11 pr-12 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                disabled={isCheckingSession}
+                className="h-11 w-full rounded-xl border border-gray-200 pl-11 pr-12 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
               />
               <button
                 type="button"
