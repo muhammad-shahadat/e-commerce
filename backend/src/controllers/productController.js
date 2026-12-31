@@ -645,6 +645,46 @@ export const handleGetAdminProducts = async (req, res, next) => {
       values.push(req.query.is_active === 'true')
     }
 
+    if (
+      req.query.inStock !== undefined &&
+      req.query.inStock !== 'true' &&
+      req.query.inStock !== 'false'
+    ) {
+      throw createHttpError(400, 'inStock must be true or false')
+    }
+    if (req.query.inStock === 'true') {
+      whereClauses.push(`EXISTS (
+        SELECT 1
+        FROM product_variants pv
+        JOIN inventory i ON i.product_variant_id = pv.id
+        WHERE pv.product_id = p.id AND i.quantity > 0
+      )`)
+    } else if (req.query.inStock === 'false') {
+      whereClauses.push(`NOT EXISTS (
+        SELECT 1
+        FROM product_variants pv
+        JOIN inventory i ON i.product_variant_id = pv.id
+        WHERE pv.product_id = p.id AND i.quantity > 0
+      )`)
+    }
+
+    const sortOrders = {
+      newest: 'p.created_at DESC',
+      price_asc: 'effective_price ASC',
+      price_desc: 'effective_price DESC',
+      stock_asc: 'total_quantity ASC',
+      stock_desc: 'total_quantity DESC',
+      popular: 'p.view_count DESC',
+      bestseller: 'p.sold_count DESC',
+    }
+    const sort = req.query.sort ?? 'newest'
+    if (
+      typeof sort !== 'string' ||
+      !Object.prototype.hasOwnProperty.call(sortOrders, sort)
+    ) {
+      throw createHttpError(400, 'sort must be a supported product sort')
+    }
+
     const whereQuery = whereClauses.length
       ? `WHERE ${whereClauses.join(' AND ')}`
       : ''
@@ -658,11 +698,16 @@ export const handleGetAdminProducts = async (req, res, next) => {
     const productsResult = await pool.query(
       `SELECT p.id, p.title, p.slug, p.base_price, p.discount_percent, p.sku,
               p.category_id, c.name AS category_name, p.is_active, p.created_at,
+              p.view_count, p.sold_count,
+              p.base_price * (1 - p.discount_percent / 100.0) AS effective_price,
               (SELECT pi.image_url
                FROM product_images pi
                WHERE pi.product_id = p.id
                ORDER BY pi.is_main DESC, pi.sort_order, pi.created_at
                LIMIT 1) AS main_image,
+              (SELECT MIN(pv.price_modifier)
+               FROM product_variants pv
+               WHERE pv.product_id = p.id) AS min_price_modifier,
               COALESCE((SELECT SUM(i.quantity)
                         FROM product_variants pv
                         JOIN inventory i ON i.product_variant_id = pv.id
@@ -670,7 +715,7 @@ export const handleGetAdminProducts = async (req, res, next) => {
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
        ${whereQuery}
-       ORDER BY p.created_at DESC
+       ORDER BY ${sortOrders[sort]}, p.created_at DESC
        LIMIT $${index} OFFSET $${index + 1}`,
       [...values, limit, offset],
     )

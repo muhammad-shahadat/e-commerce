@@ -18,6 +18,7 @@ export const useCreateProducts = () => {
     onSuccess: (data, variables, context) => {
       onProductSuccess(data) // Zustand update
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       const title = variables.get('title') // variables received formData that is not js object. so used get()
       toast.success(`${title} Created Successfully`)
@@ -45,6 +46,7 @@ export const useUpdateProductBasicInfo = () => {
     onSuccess: (data, variables) => {
       // প্রোডাক্ট লিস্ট এবং ওই স্পেসিফিক প্রোডাক্টের ক্যাশ ডাটা ইনভ্যালিডেট করা
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard-low-stock'] })
       queryClient.invalidateQueries({ queryKey: ['product', variables.slug] })
 
@@ -72,6 +74,7 @@ export const useUpdateProductImages = () => {
     onSuccess: (data, variables) => {
       // ক্যাশ ইনভ্যালিডেশন
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard-low-stock'] })
       queryClient.invalidateQueries({ queryKey: ['product', variables.slug] })
 
@@ -102,6 +105,7 @@ export const useSyncProductVariants = () => {
     onSuccess: (data, variables) => {
       // ক্যাশ ইনভ্যালিডেশন যাতে এডিট পেজে লেটেস্ট ডাটা রিফ্লেক্ট করে
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard-low-stock'] })
       queryClient.invalidateQueries({ queryKey: ['product', variables.slug] })
       toast.success(data?.message || 'Product variants synced successfully! 🚀')
@@ -130,6 +134,7 @@ export const useUpdateSingleInventory = () => {
     onSuccess: (data, variables) => {
       // ক্যাশ রিফ্রেশ যাতে এডিট পেজে স্টক সাথে সাথে আপডেট হয়
       queryClient.invalidateQueries({ queryKey: ['dashboard-low-stock'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] })
       queryClient.invalidateQueries({ queryKey: ['product', variables.slug] })
       toast.success(data?.message || 'Inventory updated successfully! 📦')
     },
@@ -156,6 +161,7 @@ export const useDeleteProduct = () => {
     onSuccess: (data, variables) => {
       // ১. প্রোডাক্টস লিস্ট ক্যাশ ইনভ্যালিডেট করা (যাতে টেবিল অটো-রিফ্রেশ হয়)
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
 
       // ২. সাকসেস মেসেজ টোস্ট আকারে দেখানো

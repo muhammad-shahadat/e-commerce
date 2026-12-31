@@ -196,6 +196,29 @@ describe('Batch 5 product and image ecommerce_test integration', () => {
       adminList.body.payload.productData.some((item) => item.id === product.id),
     ).toBe(true)
 
+    const filteredAdminList = await request(app)
+      .get(
+        `/api/v1/admin/products?search=${encodeURIComponent(product.title)}&category=${categoryId}&is_active=true&inStock=true&sort=stock_desc`,
+      )
+      .set('Cookie', adminCookie)
+    expect(filteredAdminList.status).toBe(200)
+    expect(filteredAdminList.body.payload.productData).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: product.id,
+          total_quantity: 7,
+          min_price_modifier: '0.00',
+          view_count: expect.any(Number),
+          sold_count: expect.any(Number),
+        }),
+      ]),
+    )
+
+    const invalidSort = await request(app)
+      .get('/api/v1/admin/products?sort=invalid')
+      .set('Cookie', adminCookie)
+    expect(invalidSort.status).toBe(400)
+
     await pool.query('UPDATE products SET is_active = FALSE WHERE id = $1', [
       product.id,
     ])
