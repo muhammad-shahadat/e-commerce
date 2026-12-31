@@ -20,6 +20,7 @@ const Sidebar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
     { icon: ShoppingCart, label: 'Orders', path: '/admin/orders' },
     { icon: Package, label: 'Products', path: '/admin/products' },
     { icon: Tag, label: 'Categories', path: '/admin/create-category' },
+    { icon: Settings, label: 'Settings', path: '/admin/settings' },
   ]
 
   return (
@@ -110,20 +111,6 @@ const Sidebar = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
             </NavLink>
           ))}
 
-          <div className="my-3 border-t border-gray-100" />
-          <div
-            title={isCollapsed ? 'Settings · Coming soon' : undefined}
-            className={`flex min-h-11 cursor-not-allowed items-center gap-3 rounded-xl px-3 text-sm font-semibold text-gray-400 ${isCollapsed ? 'md:justify-center md:px-0' : ''}`}
-            aria-disabled="true"
-          >
-            <Settings size={19} className="shrink-0" />
-            <span className={isCollapsed ? 'md:hidden' : ''}>Settings</span>
-            {!isCollapsed && (
-              <span className="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500">
-                Soon
-              </span>
-            )}
-          </div>
         </nav>
       </aside>
     </>

@@ -21,6 +21,7 @@ import OrderTracking from './pages/user/OrderTracking'
 import Shop from './pages/user/Shop'
 import ProductList from './pages/admin/ProductList'
 import ProductEditPage from './pages/admin/ProductEditPage'
+import Settings from './pages/admin/Settings'
 import PageProgress from './components/shared/PageProgress'
 import NotFound from './pages/shared/NotFound'
 
@@ -89,6 +90,7 @@ function App() {
                         path="create-category"
                         element={<CreateCategory />}
                     />
+                    <Route path="settings" element={<Settings />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />
             </Routes>

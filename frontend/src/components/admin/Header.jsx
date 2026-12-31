@@ -19,7 +19,9 @@ const DashboardHeader = ({ isMobileMenuOpen, setIsMobileMenuOpen }) => {
         ? 'Products'
         : location.pathname.startsWith('/admin/create-category')
           ? 'Categories'
-          : 'Store management'
+          : location.pathname.startsWith('/admin/settings')
+            ? 'Settings'
+            : 'Store management'
 
   const handleLogout = async () => {
     try {
