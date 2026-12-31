@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 
-import api from '../api/api'
+import api, { getApiPayload } from '../api/api'
 
 export const usePlaceOrder = () => {
   return useMutation({
     mutationFn: async (orderPayload) => {
-      const res = await api.post('/api/orders/', orderPayload)
-      return res.data.payload
+      const res = await api.post('/api/v1/orders', orderPayload)
+      return getApiPayload(res)
     },
     onSuccess: (data, variables, context) => {
       toast.success('Order Placed Successfully!')
@@ -24,8 +24,8 @@ export const useUpdateOrderStatus = () => {
 
   return useMutation({
     mutationFn: async ({ id, status }) => {
-      const res = await api.patch(`/api/orders/${id}`, { status })
-      return res.data.payload
+      const res = await api.patch(`/api/v1/orders/${id}`, { status })
+      return getApiPayload(res)
     },
     onSuccess: (data, variables) => {
       // অর্ডার লিস্ট এবং নির্দিষ্ট সিঙ্গেল অর্ডারের ক্যাশ ইনভ্যালিডেট করা

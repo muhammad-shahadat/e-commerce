@@ -6,7 +6,6 @@ import {
   ShoppingCart,
   Menu,
   X,
-  User,
   Loader2,
 } from 'lucide-react'
 import useCartStore from '../../stores/useCartStore'
@@ -78,14 +77,6 @@ const Header = () => {
 
           {/* ৩. ইউজার এবং কার্ট আইকন (flex-shrink-0 দিয়ে আইকনগুলোকে ডানে ফিক্সড রাখা হয়েছে) */}
           <div className="flex items-center gap-1 md:gap-6 flex-shrink-0">
-            <Link
-              to="/login"
-              className="flex items-center gap-1 p-2 font-bold text-gray-700 hover:text-blue-600 transition-colors"
-            >
-              <User size={22} className="md:w-6 md:h-6" />
-              <span className="hidden md:block text-sm">Login</span>
-            </Link>
-
             <Link
               to="/cart"
               className="relative p-2 bg-gray-50 rounded-full hover:bg-blue-50 transition-all group"
@@ -200,15 +191,6 @@ const Header = () => {
             </div>
           </nav>
 
-          <div className="mt-10 pt-6 border-t border-gray-100">
-            <Link
-              to="/login"
-              onClick={() => setIsMenuOpen(false)}
-              className="flex items-center justify-center w-full py-2.5 bg-blue-500 text-white rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg"
-            >
-              Sign Up
-            </Link>
-          </div>
         </div>
       </aside>
 

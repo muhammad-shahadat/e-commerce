@@ -1,112 +1,103 @@
-import React, { useState } from 'react'
-import { User, Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Eye, EyeOff, Lock, ShoppingBag } from 'lucide-react'
+
+import { getApiErrorMessage } from '../../api/api'
+import LoadingButton from '../../components/shared/LoadingButton'
+import { useAdminLogin } from '../../hooks/useAuthQueries'
 
 const Login = () => {
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+  const loginMutation = useAdminLogin()
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setError('')
+
+    try {
+      await loginMutation.mutateAsync({ identifier, password })
+      navigate('/admin')
+    } catch (loginError) {
+      setError(getApiErrorMessage(loginError))
+    }
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-4">
-      <div className="w-full max-w-lg bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-gray-100 flex flex-col p-4 md:p-6 gap-6 animate-in fade-in zoom-in-95 duration-500">
-        {/* --- Header --- */}
-        <div className="text-center space-y-2">
-          <h2 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
-            Create Account
-          </h2>
-          <p className="text-gray-500 font-medium">
-            Join our community and start shopping
-          </p>
+    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
+      <section className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-8 text-center">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <ShoppingBag size={20} />
+          </span>
+          <h1 className="mt-5 text-2xl font-bold tracking-tight text-gray-900">Admin sign in</h1>
+          <p className="mt-2 text-sm text-gray-500">Sign in to manage the store.</p>
         </div>
 
-        {/* --- Input Area --- */}
-        <div className="flex flex-col gap-4">
-          {/* Name Input */}
-          <div className="relative group">
-            <User
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-600 transition-colors"
-              size={20}
-            />
-            <input
-              type="text"
-              placeholder="Your Name"
-              className="w-full bg-gray-50 h-14 pl-12 pr-4 rounded-2xl border border-transparent outline-none focus:bg-white focus:border-indigo-500 transition-all text-gray-700 font-medium"
-            />
-          </div>
-
-          {/* Email Input */}
-          <div className="relative group">
-            <Mail
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-600 transition-colors"
-              size={20}
-            />
-            <input
-              type="email"
-              placeholder="Email Address"
-              className="w-full bg-gray-50 h-14 pl-12 pr-4 rounded-2xl border border-transparent outline-none focus:bg-white focus:border-indigo-500 transition-all text-gray-700 font-medium"
-            />
-          </div>
-
-          {/* Password Input */}
-          <div className="relative group">
-            <Lock
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-600 transition-colors"
-              size={20}
-            />
-            <input
-              type={showPassword ? 'text' : 'password'}
-              placeholder="Password"
-              className="w-full bg-gray-50 h-14 pl-12 pr-12 rounded-2xl border border-transparent outline-none focus:bg-white focus:border-indigo-500 transition-all text-gray-700 font-medium"
-            />
-            <button
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-            >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
-          </div>
-        </div>
-
-        {/* --- Submit Button --- */}
-        <button className="w-full h-12 text-[14px] bg-gray-900 text-white font-black rounded-2xl hover:bg-indigo-600 transition-all shadow-xl active:scale-95 cursor-pointer flex items-center justify-center gap-2 group tracking-wide">
-          CONTINUE
-          <ArrowRight
-            size={20}
-            className="group-hover:translate-x-1 transition-transform"
-          />
-        </button>
-
-        {/* --- Footer Links --- */}
-        <div className="space-y-2">
-          <p className="text-center text-gray-500 font-medium text-sm md:text-base">
-            Already have an account?{' '}
-            <span className="text-indigo-600 font-bold hover:underline cursor-pointer transition-all">
-              Login here
-            </span>
-          </p>
-
-          <div className="flex items-start gap-1.5 bg-gray-50 p-1 rounded-2xl border border-gray-100">
-            <input
-              type="checkbox"
-              className="mt-1 w-4 h-4 accent-indigo-600 cursor-pointer"
-              id="terms"
-            />
-            <label
-              htmlFor="terms"
-              className="text-xs md:text-sm text-gray-500 leading-snug cursor-pointer"
-            >
-              By continuing, I agree to the{' '}
-              <span className="text-gray-900 font-bold underline">
-                Terms of Service
-              </span>{' '}
-              and{' '}
-              <span className="text-gray-900 font-bold underline">
-                Privacy Policy
-              </span>
-              .
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label htmlFor="identifier" className="mb-2 block text-sm font-semibold text-gray-700">
+              Email or username
             </label>
+            <input
+              id="identifier"
+              name="identifier"
+              type="text"
+              autoComplete="username"
+              required
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value)}
+              className="h-11 w-full rounded-xl border border-gray-200 px-4 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            />
           </div>
-        </div>
-      </div>
-    </div>
+
+          <div>
+            <label htmlFor="password" className="mb-2 block text-sm font-semibold text-gray-700">
+              Password
+            </label>
+            <div className="relative">
+              <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="h-11 w-full rounded-xl border border-gray-200 pl-11 pr-12 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-50"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+              {error}
+            </p>
+          )}
+
+          <LoadingButton
+            type="submit"
+            isLoading={loginMutation.isPending}
+            loadingText="Signing in"
+            className="w-full bg-blue-600 text-white hover:bg-blue-700"
+          >
+            Sign in
+          </LoadingButton>
+        </form>
+      </section>
+    </main>
   )
 }
 

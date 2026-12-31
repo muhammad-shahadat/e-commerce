@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import api from '../api/api'
+import api, { getApiPayload } from '../api/api'
 
 // ১. ড্যাশবোর্ডের টপ ৪টি স্ট্যাটস কার্ডের ডাটা আনার হুক
 export const useGetDashboardStats = () => {
   return useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: async () => {
-      const res = await api.get('/api/admin/dashboard/stats')
-      return res.data.payload
+      const res = await api.get('/api/v1/admin/dashboard/stats')
+      return getApiPayload(res)
     },
     staleTime: 1000 * 60 * 5, // ৫ মিনিট ডাটা ফ্রেশ থাকবে
   })
@@ -18,8 +18,8 @@ export const useGetDashboardCharts = () => {
   return useQuery({
     queryKey: ['dashboard-charts'],
     queryFn: async () => {
-      const res = await api.get('/api/admin/dashboard/charts')
-      return res.data.payload
+      const res = await api.get('/api/v1/admin/dashboard/charts')
+      return getApiPayload(res)
     },
     staleTime: 1000 * 60 * 5,
   })
@@ -30,8 +30,8 @@ export const useGetLowStockWidget = (params) => {
   return useQuery({
     queryKey: ['dashboard-low-stock', params], // params চেঞ্জ হলেই আবার ফায়ার হবে
     queryFn: async () => {
-      const res = await api.get('/api/admin/inventory/low-stock', { params })
-      return res.data.payload
+      const res = await api.get('/api/v1/admin/inventory/low-stock', { params })
+      return getApiPayload(res)
     },
     placeholderData: (previousData) => previousData, // পেজ চেঞ্জ করার সময় স্ক্রিন লাফাবে না
     staleTime: 1000 * 60 * 2,

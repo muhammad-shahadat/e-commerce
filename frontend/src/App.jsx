@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
-import axios from 'axios'
+import api from './api/api'
 
 import Home from './pages/user/Home'
 import Cart from './pages/user/Cart'
@@ -21,6 +21,7 @@ import Shop from './pages/user/Shop'
 import ProductList from './pages/admin/ProductList'
 import ProductEditPage from './pages/admin/ProductEditPage'
 import UiDemo from './pages/shared/UiDemo'
+import PageProgress from './components/shared/PageProgress'
 
 function App() {
     // 👈 UI Store থেকে সার্ভার লোডিং স্টেট এবং সেট করার ফাংশন নিয়ে আসলাম
@@ -39,7 +40,7 @@ function App() {
                 const backendUrl =
                     import.meta.env.VITE_BACKEND_HEALTH_URL ||
                     'http://localhost:3000/health'
-                await axios.get(backendUrl)
+                await api.get(backendUrl)
             } catch (error) {
                 console.error(
                     'Server wakeup failed or cold start:',
@@ -62,18 +63,19 @@ function App() {
     return (
         <>
             <Toaster position="top-center" reverseOrder={false} />
+            <PageProgress />
             {/* 🚀 এখানে বসিয়ে দিন, তাহলে পুরো সাইটে আর কোথাও স্ক্রল নিয়ে চিন্তা করতে হবে না */}
             <ScrollToTop />
 
             <Routes>
                 <Route path="/ui-demo" element={<UiDemo />} />
+                <Route path="/admin/login" element={<Login />} />
 
                 {/* ─── CUSTOMER ROUTES ────────────────────────────────────── */}
                 <Route element={<UserLayout />}>
                     <Route path="/" element={<Home />} />
                     <Route path="/shop" element={<Shop />} />
                     <Route path="/cart" element={<Cart />} />
-                    <Route path="/login" element={<Login />} />
                     <Route path="/product/:slug" element={<Product />} />
                     <Route path="/order-success" element={<OrderSuccess />} />
                 </Route>

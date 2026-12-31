@@ -1,13 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
-import api from '../api/api' // আপনার কাস্টম axios ইন্সট্যান্স
+import { useMutation, useQuery } from '@tanstack/react-query'
+import api, { getApiPayload } from '../api/api'
 
 // ১. সব অর্ডারের লিস্ট আনার হুক (ফিল্টার সহ)
 export const useGetOrders = (params) => {
   return useQuery({
     queryKey: ['orders', params],
     queryFn: async () => {
-      const res = await api.get('/api/orders', { params })
-      return res.data.payload
+      const res = await api.get('/api/v1/orders', { params })
+      return getApiPayload(res)
     },
     placeholderData: (previousData) => previousData,
     staleTime: 1000 * 60 * 2, // ২ মিনিট ডাটা ফ্রেশ থাকবে
@@ -19,9 +19,21 @@ export const useGetOrder = (id) => {
   return useQuery({
     queryKey: ['order', id],
     queryFn: async () => {
-      const res = await api.get(`/api/orders/${id}`)
-      return res.data.payload
+      const res = await api.get(`/api/v1/orders/${id}`)
+      return getApiPayload(res)
     },
     enabled: !!id, // আইডি থাকলে তবেই ফায়ার হবে
   })
 }
+
+export const useTrackOrder = () =>
+  useMutation({
+    mutationFn: async ({ trackingToken, orderNumber, phone }) => {
+      const res = await api.post('/api/v1/orders/track', {
+        tracking_token: trackingToken,
+        order_number: orderNumber,
+        phone,
+      })
+      return getApiPayload(res)
+    },
+  })
