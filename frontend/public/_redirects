@@ -1,1 +1,3 @@
+/api/health https://e-commerce-server-ma9a.onrender.com/health 200
+/api/* https://e-commerce-server-ma9a.onrender.com/api/:splat 200
 /* /index.html   200

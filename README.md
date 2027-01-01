@@ -307,12 +307,13 @@ npm install
 #### Create a .env file inside the backend/ folder and insert your credentials:
 ```bash
 
-PORT=3000
+PORT=4000
 NODE_ENV=development
 
-#Frontend & Backend Url
-BACKEND_HEALTH_URL=your_backend_url(render)/health or http://localhost:3000/health
-FRONTEND_BASE_URL=your_frontend_url(netlify) or http://localhost:5173
+# Backend URLs
+BACKEND_HEALTH_URL=http://localhost:4000/health
+FRONTEND_BASE_URL=http://localhost:5173
+JWT_SECRET=replace-with-a-long-random-secret
 
 # Optional: set true only for portfolio/demo deployments; grants full admin access.
 GUEST_LOGIN_ENABLED=false
@@ -425,14 +426,11 @@ npm install
 ```
 #### Create a .env file inside the frontend/ folder and add:
 ```bash
-#Must use 'VITE_prefix' before the variable
-
-VITE_BACKEND_BASE_URL=your_backend_url(render) or http://localhost:3000
-VITE_BACKEND_HEALTH_URL=your_backend_url(render)/health or http://localhost:3000/health
+# Vite dev uses localhost:4000. Production API and health requests use the same-origin
+# /api proxy in frontend/public/_redirects; replace YOUR-APP there with the Render service name.
 
 #React Routing path urls
 VITE_CUSTOMER_SITE_URL=your_frontend_url(netlify) or http://localhost:5173
-VITE_ADMIN_SITE_URL=your_frontend_url(netlify)/admin or http://localhost:5173/admin
 ```
 #### Then run the frontend:
 ```bash
