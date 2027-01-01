@@ -385,8 +385,8 @@ Import the collection into Postman:
 4. Run the requests
 
 #### 📌 Testing Options:
-- **1.🌐 Live Server** If you want to test against the live demo server instead of localhost, replace `http://localhost:3000` with `https://e-commerce-server-ma9a.onrender.com` in the request URLs. All API endpoints will work immediately without any local setup. (**Recommended**)
-- **2.💻 Local Machine** If you want to test with localhost, keep `http://localhost:3000 ` (**Run backend locally + PostgreSQL + Cloudinary for file uploads**)
+- **1.🌐 Live Server** If you want to test against the live demo server instead of localhost, replace `http://localhost:4000` with `https://e-commerce-server-ma9a.onrender.com` in the request URLs. All API endpoints will work immediately without any local setup. (**Recommended**)
+- **2.💻 Local Machine** If you want to test with localhost, keep `http://localhost:4000 ` (**Run backend locally + PostgreSQL + Cloudinary for file uploads**)
 
 
 ### 6. Seed Initial Data
